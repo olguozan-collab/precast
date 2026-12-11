@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precast üretim planlama</title>
+<meta name="claude:search" content="Prefabrik beton (precast) tesisi için üretim planlama uygulamasının ana veri ekranları. Eleman tipleri ve kesitleri, kalıplar, projeler, eleman listesi ve çalışma takvimi tanımlanır; Excel'den eleman listesi aktarılır. Beton grisi zemin, turuncu vurgu, sekmeli tablolar ve düzenleme pencereleri. Prekast üretim yönetimi, kalıp planlama.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plant office, practical, calm; a tool people use all day.
+   IDEA: a precast shop drawing / element schedule: cross-sections, marks, tables.
+   PICTURE: the working tables themselves, under a band showing the element cross-sections.
+   COLOUR and TYPE: concrete grey ground, slate band, safety orange accent; Barlow Condensed titles, Barlow body.
+   LAYOUT: band header with counts, tab row, toolbar, full-width table; modal forms. */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe7,#15171a);--card:light-dark(#fff,#1e2125);--ink:light-dark(#1b1d1f,#ebe8e3);--mut:light-dark(#62666b,#9ba0a6);--ln:light-dark(#d9d7d2,#2e3237);--band:light-dark(#2d3a44,#0e1114);--bandink:#f1efe9;--ac:#e8590c;--acd:light-dark(#c24808,#ff7a33);--warn:light-dark(#b42318,#ff8a80);--ok:light-dark(#2f7d4f,#6fcf97);--soft:light-dark(#f6f5f2,#24282d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.top{background:var(--band);color:var(--bandink);padding:22px max(4vw,16px) 0}
+.tw{max-width:1240px;margin:0 auto}
+.hrow{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:clamp(30px,4vw,44px)}
+.sub{color:#b9c2c9;margin-top:4px}
+.secs{height:64px;flex:0 1 380px}
+.sync{font-size:13px;color:#b9c2c9;display:flex;align-items:center;gap:6px;margin-top:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#999}.dot.on{background:#6fcf97}.dot.err{background:#ff8a80}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:#43525d;margin-top:18px;border:1px solid #43525d}
+.kpi{background:var(--band);padding:10px 14px}.kpi b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}.kpi span{font-size:13px;color:#b9c2c9}.kpi.w b{color:#ffb38a}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:18px}
+.tabs a{flex:none;color:#d5dbe0;text-decoration:none;padding:12px 16px;font-weight:600;border-radius:6px 6px 0 0}
+.tabs a:hover{background:#3a4955}.tabs a.on{background:var(--bg);color:var(--ink)}
+main{max-width:calc(1240px + 2*max(4vw,16px));margin:0 auto;padding:20px max(4vw,16px) 60px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar h2{font-size:28px;margin-right:auto}
+.note{color:var(--mut);font-size:14px;margin:-6px 0 14px;max-width:75ch}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;min-height:44px}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,.tabs a:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ln);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}.btn.p:hover{background:#cf4f0a}
+.btn.s{min-height:36px;padding:0 10px;font-size:14px}.btn.d{color:var(--warn)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.g td{background:var(--soft);font:700 17px "Barlow Condensed",sans-serif;padding:8px 12px}
+td.act{white-space:nowrap;text-align:right}
+.chip{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--ln);margin:2px 4px 2px 0;white-space:nowrap}
+.warn{color:var(--warn);font-weight:600}.okc{color:var(--ok);font-weight:600}.mut{color:var(--mut)}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.ban{padding:12px 14px;border-radius:8px;background:light-dark(#fff3e8,#3a2414);border:1px solid var(--ac);margin-bottom:14px}
+.ov{position:fixed;inset:0;background:rgba(10,12,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:9;overflow:auto}
+.ov[hidden]{display:none}
+.md{background:var(--card);border-radius:10px;width:min(640px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.md h3{font-size:26px;padding:18px 20px 4px}
+.mb{padding:10px 20px;display:grid;gap:12px}
+.mf{display:flex;gap:10px;justify-content:flex-end;padding:14px 20px 18px;flex-wrap:wrap}
+.f label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}.f input,.f select{width:100%}
+.f small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.multi{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;max-height:260px;overflow:auto}
+.multi h4{margin:8px 0 2px;font-size:13px;color:var(--mut)}
+.ck{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:15px;min-height:32px}
+.ck input{min-height:0;width:18px;height:18px}
+.err{color:var(--warn);font-size:14px}
+.scroll{overflow-x:auto}
+.sett{display:grid;gap:16px;padding:20px}
+.cap{font:700 34px "Barlow Condensed",sans-serif;color:var(--acd)}
+.pctl{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:16px 20px;border-bottom:1px solid var(--ln)}
+.pctl .f{flex:0 0 190px}.pmeta{color:var(--mut);font-size:14px;padding:10px 20px}
+.gw{overflow-x:auto}.gt{min-width:980px;table-layout:fixed}.gt th,.gt td{padding:6px;border-right:1px solid var(--ln)}
+.gt th.mk,.gt td.mk{width:96px;font-weight:600;background:var(--soft)}.gt th{text-align:center;font-size:12px;line-height:1.2}
+.gt td.off{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,transparent 6px 12px)}.gt th.td{color:var(--acd)}
+.cast{display:block;width:100%;text-align:left;font:600 12px/1.2 Barlow,sans-serif;border:2px solid transparent;border-left:5px solid var(--pc);background:var(--soft);color:var(--ink);border-radius:4px;padding:3px 4px;margin:2px 0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cast small{font-weight:400;color:var(--mut)}.cast.pin{border-style:dashed;border-color:var(--mut);border-left:5px solid var(--pc)}.cast.dk{background:var(--pc);color:#fff}.cast.dk small{color:#fff}.cast.late{border-color:var(--warn);border-left-color:var(--pc)}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);padding:10px 20px}
+.seg{display:inline-flex;margin-right:10px}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:6px 0 0 6px}.seg .btn:last-child{border-radius:0 6px 6px 0;margin-left:-1px}.seg .btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.gt tr.ph td{background:var(--soft);font-weight:600;padding:8px 10px;border-top:2px solid var(--ln)}.pht{background:none;border:0;cursor:pointer;font-size:14px;padding:0 4px}.gt td.mk.sub{padding-left:18px;font-weight:600;color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:8px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:90vw}#toast.on{opacity:1;transform:translate(-50%,0)}
+.erbar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:12px 16px;margin-bottom:10px}.erbar .f{margin:0}
+.wk{display:flex;gap:8px;align-items:center;padding:10px 20px;flex-wrap:wrap}.wk b{font-size:15px}
+.gwrap{overflow-x:auto}.gr{display:grid;grid-template-columns:170px minmax(600px,1fr);border-bottom:1px solid var(--ln);min-height:34px}.gr.sub{min-height:26px;font-size:13px}.gr.sub .gl{padding-left:28px}
+.gl{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--soft);border:0;border-right:1px solid var(--ln);font:inherit;color:var(--ink);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.gl{cursor:default}
+.gt2{position:relative}.gax{height:30px;font-size:11px;color:var(--mut)}.gax span{position:absolute;top:8px;transform:translateX(-50%);white-space:nowrap}
+.gb{position:absolute;top:50%;height:14px;transform:translateY(-50%);border-radius:3px}.gb.pl{background:var(--pc);z-index:1}.gb.tgt{height:24px;background:transparent;border:2px dashed var(--pc);opacity:.6}.gb.late{background:var(--warn)}
+.gnow{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:2}.gist{position:absolute;top:3px;bottom:3px;width:2px;background:var(--ink);z-index:2}
+.occ{display:grid;grid-template-columns:minmax(120px,220px) 1fr 52px 64px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}.ob{height:14px;background:var(--soft);border-radius:7px;overflow:hidden;border:1px solid var(--ln)}.ob i{display:block;height:100%}
+.m3c{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:3px;height:160px;padding:0 20px 28px;align-items:end}.m3d{position:relative;height:100%;display:flex;align-items:flex-end}.m3d i{display:block;width:100%;background:var(--ac);border-radius:2px 2px 0 0;min-height:1px}.m3d.off{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,transparent 4px 8px)}.m3d span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:11px;color:var(--mut)}
+@media(max-width:600px){.occ{grid-template-columns:90px 1fr 44px}.occ>span:last-child{display:none}.m3d span{font-size:9px}}
+details{margin-top:16px}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}.stack td.act{text-align:start}.stack tr.g{display:block}.stack tr.g td{padding-inline-start:12px}.stack tr.g td::before{display:none}.secs{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="tw">
+  <div class="hrow">
+    <div>
+      <h1>Precast üretim planlama</h1>
+      <div class="sub">Faz 1: üretim planlama</div>
+      <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">Ortak veritabanına bağlanılıyor…</span></div>
+    </div>
+    <svg class="secs" viewBox="0 0 380 64" aria-label="Precast eleman kesitleri: kolon, TT plak, L kiriş, T kiriş" role="img">
+      <g fill="#5d6d79" stroke="#c9d1d7" stroke-width="1.5">
+        <rect x="6" y="10" width="44" height="44"/>
+        <path d="M70 12h120v8h-22v34h-10v-34h-56v34h-10v-34h-22z"/>
+        <path d="M212 10h18v34h22v10h-40z"/>
+        <path d="M272 12h100v10h-42v32h-16v-32h-42z"/>
+      </g>
+      <g fill="#e8590c"><circle cx="16" cy="20" r="2.5"/><circle cx="40" cy="20" r="2.5"/><circle cx="16" cy="44" r="2.5"/><circle cx="40" cy="44" r="2.5"/><circle cx="103" cy="49" r="2"/><circle cx="163" cy="49" r="2"/><circle cx="221" cy="49" r="2"/><circle cx="322" cy="49" r="2"/></g>
+    </svg>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <nav class="tabs" id="tabs">
+    <a href="#plan">Üretim planı</a><a href="#gunluk">Günlük döküm</a><a href="#gantt">Gantt</a><a href="#doluluk">Doluluk</a><a href="#elemanlar">Eleman listesi</a><a href="#projeler">Projeler</a><a href="#kesitler">Tipler ve kesitler</a><a href="#kaliplar">Kalıplar</a><a href="#takvim">Takvim ve vardiya</a>
+  </nav>
+</div></header>
+<main id="main"><div class="empty">Yükleniyor…</div></main>
+<div class="ov" id="ov" hidden><div class="md" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt"></h3><div class="mb" id="mb"></div><div class="mf" id="mf"></div></div></div>
+
+<script>
+{
+const TIPLER=["Kolon","Düz Kiriş","T Kiriş","L Kiriş","TT Plak","Aşık Kirişi","Oluk Kirişi","Çatı Makası","Düz Cephe","Nervürlü Cephe","Kren Kirişi","Diğer"];
+const GUNLER=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+const COLS=["kesitler","kaliplar","projeler","elemanlar"];
+const st={kesitler:new Map(),kaliplar:new Map(),projeler:new Map(),elemanlar:new Map(),ayar:null,plan:new Map(),meta:null,loaded:new Set()};
+const ui={tab:"plan",q:"",fp:"",ft:"",w0:"",pstart:"",gd:"",dd:"",gx:"",pv:(()=>{try{return localStorage.getItem("pv")||"kalip"}catch{return "kalip"}})(),pc:{}};
+let db=null,readOnly=false;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const norm=s=>String(s??"").toLocaleUpperCase("tr").replace(/\s+/g,"").replace(/,/g,".");
+const num=v=>{if(v===""||v==null)return null;const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:null};
+const fmt=(n,d=1)=>n==null?"":n.toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fdate=s=>{if(!s)return"";const [y,m,d]=s.split("-");return `${d}.${m}.${y}`};
+const nat=(a,b)=>String(a).localeCompare(String(b),"tr",{numeric:true});
+const arr=c=>[...st[c].values()];
+const kesitAd=id=>{const k=st.kesitler.get(id);return k?`${k.tip} ${k.ad}`:""};
+const defAyar={vardiya:1,dokumVardiya:1,gunler:[0,1,2,3,4],tatiller:"",kurSaat:14};
+const ayar=()=>({...defAyar,...(st.ayar||{})});
+
+function hacimAdet(e){if(e.hacim!=null&&e.hacim!=="")return num(e.hacim);const k=st.kesitler.get(e.kesitId);return k&&num(k.alan)&&num(e.boy)?num(k.alan)*num(e.boy):null}
+function uygunKalip(e){return arr("kaliplar").filter(k=>k.aktif!==false&&(k.kesitler||[]).includes(e.kesitId)&&(!num(k.maxBoy)||!num(e.boy)||num(e.boy)<=num(k.maxBoy))&&(!num(k.yatakBoyu)||!num(e.boy)||num(e.boy)<=num(k.yatakBoyu)))}
+function kapasite(k){return {adet:Math.max(1,parseInt(k?.adetDokum)||1),yb:num(k?.yatakBoyu)}}
+function slotFits(sl,e,k){const {adet,yb}=kapasite(k);return sl.n<adet&&sl.kesit===e.kesitId&&!(yb&&num(e.boy)&&sl.len+num(e.boy)>yb+1e-6)}
+function findSlot(slots,e,k,cap){for(let s=0;s<cap;s++){const sl=slots[s];if(sl&&slotFits(sl,e,k))return s}for(let s=0;s<cap;s++)if(!slots[s])return s;return -1}
+function addSlot(slots,s,e){if(!slots[s])slots[s]={n:0,len:0,kesit:e.kesitId};slots[s].n++;slots[s].len+=num(e.boy)||0}
+
+/* ---------- tarih ve plan motoru ---------- */
+const D={p:s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)),f:t=>new Date(t).toISOString().slice(0,10)};
+D.add=(s,n)=>D.f(D.p(s)+n*864e5);D.dow=s=>(new Date(D.p(s)).getUTCDay()+6)%7;D.diff=(a,b)=>Math.round((D.p(a)-D.p(b))/864e5);
+const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`};
+const tatilSet=()=>new Set(String(ayar().tatiller||"").split(/\r?\n/).map(l=>parseDate(l.trim().split(/\s+/)[0])).filter(Boolean));
+function cal(){const a=ayar(),h=tatilSet();const isW=s=>a.gunler.includes(D.dow(s))&&!h.has(s);
+ const next=s=>{for(let i=0;i<400&&!isW(s);i++)s=D.add(s,1);return s};
+ return {isW,next,cap:Math.max(1,a.vardiya*a.dokumVardiya),dv:Math.max(1,a.dokumVardiya),hazir:d=>next(D.add(d,Math.max(1,Math.ceil((a.kurSaat||14)/24))))}}
+const PC=["#e8590c","#1971c2","#2f9e44","#9c36b5","#c2255c","#0c8599","#e67700","#5c940d","#3b5bdb","#862e9c"];
+const projRenk=id=>{const ps=arr("projeler").sort((a,b)=>nat(a.kod,b.kod));const i=ps.findIndex(p=>p.id===id);return PC[(i<0?0:i)%PC.length]};
+function planItems(){const out=[];for(const [m,items] of st.plan){for(const it of items){const e=st.elemanlar.get(it.e);if(!e||it.n>(num(e.adet)||0))continue;out.push({...it,m})}}return out}
+let PI=new Map();
+function indexPlan(){const c=cal();PI=new Map();for(const it of planItems()){let x=PI.get(it.e);if(!x)PI.set(it.e,x={first:it.d,last:it.d,n:0,dk:0});if(it.d<x.first)x.first=it.d;if(it.d>x.last)x.last=it.d;x.n++;if(it.dk)x.dk++}
+ for(const [id,x] of PI){const e=st.elemanlar.get(id);x.ready=c.hazir(x.last);x.full=x.n>=(num(e.adet)||0);x.late=e.istenen&&x.ready>e.istenen?D.diff(x.ready,e.istenen):0}}
+function projPlan(pid){let first="",ready="",late=0,n=0,need=0;for(const e of arr("elemanlar").filter(e=>e.projeId===pid)){need+=num(e.adet)||0;const x=PI.get(e.id);if(!x)continue;n+=x.n;if(!first||x.first<first)first=x.first;if(x.ready>ready)ready=x.ready;if(x.late)late++}return {first,ready,late,n,need}}
+
+async function runPlan(){
+ const start=$("#pstart").value||today();ui.w0=start;const c=cal();const btn=$("#prun");btn.disabled=true;$("#pmsg").textContent="Planlanıyor…";
+ try{
+  const SL=new Map(),res=new Map(),lastK=new Map();const key=(m,d)=>m+"|"+d;const slots=(m,d)=>{const k=key(m,d);let x=SL.get(k);if(!x)SL.set(k,x=[]);return x};
+  const kal=arr("kaliplar").filter(k=>k.aktif!==false);for(const k of kal)res.set(k.id,[]);
+  const fixed=new Set();
+  for(const it of planItems()){if(!it.dk)continue;if(!res.has(it.m))res.set(it.m,[]);res.get(it.m).push({id:it.id,e:it.e,n:it.n,d:it.d,s:it.s||0,pin:!!it.pin,dk:!!it.dk});addSlot(slots(it.m,it.d),it.s||0,st.elemanlar.get(it.e));fixed.add(it.id)}
+  const pcs=[];for(const e of arr("elemanlar")){for(let n=1;n<=(num(e.adet)||0);n++){const id=e.id+"#"+n;if(!fixed.has(id))pcs.push({e,n,id})}}
+  const pr=id=>num(st.projeler.get(id)?.oncelik)||3;
+  pcs.sort((a,b)=>pr(a.e.projeId)-pr(b.e.projeId)||(a.e.istenen||"9999").localeCompare(b.e.istenen||"9999")||(st.projeler.get(a.e.projeId)?.baslangic||"").localeCompare(st.projeler.get(b.e.projeId)?.baslangic||"")||nat(a.e.poz,b.e.poz)||a.n-b.n);
+  let none=0;const ptr=new Map();
+  for(const pc of pcs){const ks=uygunKalip(pc.e);if(!ks.length){none++;continue}
+   const pb=st.projeler.get(pc.e.projeId)?.baslangic;const early=pb&&pb>start?pb:start;let best=null;
+   for(const k of ks){const pk=k.id+"|"+pc.e.kesitId+"|"+(num(pc.e.boy)||0)+"|"+early;let d=ptr.get(pk)||early;let i=0,s=-1;
+    while(i++<4000){if(c.isW(d)){s=findSlot(slots(k.id,d),pc.e,k,c.cap);if(s>=0)break}d=D.add(d,1)}
+    ptr.set(pk,d);if(s<0)continue;
+    const same=lastK.get(k.id)===pc.e.kesitId?0:1;const load=res.get(k.id).length;
+    if(!best||d<best.d||(d===best.d&&(same<best.same||(same===best.same&&load<best.load))))best={k:k.id,d,s,same,load}}
+   if(!best){none++;continue}
+   addSlot(slots(best.k,best.d),best.s,pc.e);lastK.set(best.k,pc.e.kesitId);
+   res.get(best.k).push({id:pc.id,e:pc.e.id,n:pc.n,d:best.d,s:best.s,pin:false,dk:false})}
+  let w=0;for(const [m,items] of res){items.sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s);await db.doc("plankalip/"+m).set({items});w++;$("#pmsg").textContent=`Kaydediliyor: ${w} / ${res.size} kalıp`}
+  for(const m of st.plan.keys())if(!res.has(m))await db.doc("plankalip/"+m).delete();
+  await db.doc("plan/meta").set({baslangic:start,olusturma:Date.now(),atanamayan:none,adet:pcs.length+fixed.size});
+  $("#pmsg").textContent=none?`${none} adet eleman uygun kalıp olmadığı için atanamadı.`:"Plan oluşturuldu.";
+ }catch(e){writeErr(e,"#pmsg")}btn.disabled=false;
+}
+function openCast(m,id){
+ if(!db||readOnly)return;const it=(st.plan.get(m)||[]).find(x=>x.id===id);if(!it)return;const e=st.elemanlar.get(it.e);if(!e)return;const p=st.projeler.get(e.projeId);
+ const ks=uygunKalip(e);if(!ks.find(k=>k.id===m)&&st.kaliplar.get(m))ks.push(st.kaliplar.get(m));const c=cal();
+ modal(`${e.poz} #${it.n}`,`<p style="margin:0">${esc((p?.kod||"")+" · "+e.tip+" "+(st.kesitler.get(e.kesitId)?.ad||"")+" · "+fmt(num(e.boy),2)+" m")}<br><span class="mut">Söküm / hazır: ${esc(fdate(c.hazir(it.d)))}${e.istenen?" · İstenen: "+esc(fdate(e.istenen)):""}</span></p>
+ <div class="grid2"><div class="f"><label for="cm">Kalıp</label><select id="cm">${ks.map(k=>`<option value="${esc(k.id)}" ${k.id===m?"selected":""}>${esc(k.kod+" "+(k.ad||""))}</option>`).join("")}</select></div><div class="f"><label for="cd">Döküm günü</label><input type="date" id="cd" value="${esc(it.d)}"></div></div>
+ <div class="f"><label for="csc">Tarih değişirse sonraki dökümler</label><select id="csc"><option value="kalip" selected>Bu kalıptaki sonraki dökümler de aynı kadar ötelensin</option><option value="tum">Tüm plandaki sonraki dökümler ötelensin (ör. tesis durdu)</option><option value="">Ötelenmesin, sadece bu eleman taşınsın</option></select></div>
+ <label class="ck"><input type="checkbox" id="cdk" ${it.dk?"checked":""}> Döküldü (yeniden planlamada değişmez)</label>
+ <p class="mut" style="margin:0;font-size:14px">İleri alınırsa sonraki dökümler aynı iş günü kadar kayar; geri alınırsa eleman araya girer ve arkasındakiler gerektiği kadar ileri itilir. Döküldü işaretli elemanlar yerinde kalır. Not: Yeniden planla derseniz döküldü işaretli olmayan elemanlar motor tarafından yeniden yerleştirilir.</p><div class="err" id="ferr"></div>`,
+ [["Vazgeç","",close],["Kaydet","p",()=>moveCast(m,it,$("#cm").value,$("#cd").value,false,$("#cdk").checked,$("#csc").value)]]);
+}
+function toast(t){let el=document.getElementById("toast");if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}el.textContent=t;el.className="on";clearTimeout(toast.t);toast.t=setTimeout(()=>el.className="",5000)}
+function addW(c,d,k){let x=d;while(k>0){x=D.add(x,1);if(c.isW(x))k--}return x}
+function wDiff(c,a,b){let n=0,x=a;while(x<b){x=D.add(x,1);if(c.isW(x))n++}return n}
+async function moveCast(m,it,nm,nd,pin,dk,scope,msgSel){
+ if(moveCast.busy)return;moveCast.busy=true;try{await moveCast2(m,it,nm,nd,pin,dk,scope,msgSel)}finally{moveCast.busy=false}}
+async function moveCast2(m,it,nm,nd,pin,dk,scope,msgSel,quiet){
+ const c=cal();const E=msgSel||"#ferr";const say=t=>{const el=$(E);if(el)el.textContent=t};
+ if(!nd){say("Tarih seçin.");return}
+ if(!c.isW(nd)){say("Seçilen gün çalışma günü değil.");return}
+ const fw=nd>it.d&&scope?wDiff(c,it.d,nd):0;const bw=nd<it.d&&!!scope;const k=fw;
+ const molds=fw&&scope==="tum"?[...new Set([...st.plan.keys(),nm])]:[...new Set([m,nm])];
+ const out=new Map();let shifted=0,late=0;
+ for(const X of molds){
+  const kal=st.kaliplar.get(X);const all=(st.plan.get(X)||[]).filter(x=>x.id!==it.id&&st.elemanlar.get(x.e));
+  const mov=fw&&(scope==="tum"||X===nm)?all.filter(x=>!x.dk&&x.d>=it.d):bw&&X===nm?all.filter(x=>!x.dk&&x.d>=nd):[];const mset=new Set(mov.map(x=>x.id));
+  const keep=all.filter(x=>!mset.has(x.id));const SL=new Map();const sl=d=>{let v=SL.get(d);if(!v)SL.set(d,v=[]);return v};
+  for(const x of keep)addSlot(sl(x.d),x.s||0,st.elemanlar.get(x.e));
+  const items=[...keep];
+  if(X===nm){const e=st.elemanlar.get(it.e);const sI=findSlot(sl(nd),e,kal,c.cap);if(sI<0){say("Bu kalıbın o günkü kapasitesi dolu ya da o gün farklı bir kesit dökülüyor.");return}
+   addSlot(sl(nd),sI,e);items.push({id:it.id,e:it.e,n:it.n,d:nd,s:sI,pin:false,dk})}
+  let prev="";for(const x of mov.sort((a,b)=>a.d.localeCompare(b.d)||(a.s||0)-(b.s||0))){const e=st.elemanlar.get(x.e);let d=fw?addW(c,x.d,k):x.d,sI=-1,i=0;if(bw&&prev>d)d=prev;
+   while(i++<2000){if(c.isW(d)){sI=findSlot(sl(d),e,kal,c.cap);if(sI>=0)break}d=D.add(d,1)}
+   if(sI<0){say("Ötelenen elemanlardan biri yerleştirilemedi.");return}
+   addSlot(sl(d),sI,e);prev=d;if(d!==x.d){shifted++}items.push({...x,d,s:sI,pin:false});if(e.istenen&&c.hazir(d)>e.istenen&&!(c.hazir(x.d)>e.istenen))late++}
+  items.sort((a,b)=>a.d.localeCompare(b.d)||(a.s||0)-(b.s||0));out.set(X,items)}
+ try{for(const [X,items] of out)await db.doc("plankalip/"+X).set({items});
+  if(!msgSel)close();
+  if(quiet)return {shifted,late};
+  ui.flash=shifted?`${shifted} döküm ${fw?k+" iş günü ötelendi":"kaydırıldı"}.${late?` ${late} eleman istenen tarihi aşıyor.`:""}`:"";toast(ui.flash||"Kaydedildi.");
+ }catch(e){writeErr(e,E)}
+}
+function ergun(){return Math.max(1,parseInt($("#ergun")?.value)||1)}
+function ertele(m,id){erteleMany([[m,id]])}
+async function erteleMany(list){if(moveCast.busy)return;const c=cal();const k=ergun();const first=new Map();
+ for(const [m,id] of list){const it=(st.plan.get(m)||[]).find(x=>x.id===id);if(!it||it.dk)continue;const f=first.get(m);if(!f||it.d<f.d||(it.d===f.d&&(it.s||0)<(f.s||0)))first.set(m,it)}
+ if(!first.size){toast("Ertelenecek eleman seçilmedi.");return}
+ moveCast.busy=true;let sh=0,lt=0;try{for(const [m,it] of first){const r=await moveCast2(m,it,m,addW(c,it.d,k),false,false,"kalip","#dmsg",true);if(!r)return;sh+=r.shifted+1;lt+=r.late}}finally{moveCast.busy=false}
+ ui.sel=new Set();toast(`${first.size} kalıpta ${sh} döküm ${k} iş günü ötelendi.${lt?` ${lt} eleman istenen tarihi aşıyor.`:""}`);render()}
+
+/* ---------- formlar ---------- */
+const S={
+ kesitler:{ad:"Kesit",f:[{k:"tip",l:"Eleman tipi",t:"sel",o:()=>TIPLER.map(x=>[x,x]),req:1},{k:"ad",l:"Kesit adı",ph:"ör. 50x50 veya 45+5",req:1},{k:"alan",l:"Kesit alanı (m²)",t:"num",h:"Hacim hesabı için. Boşsa elemanda hacim elle girilir."},{k:"not",l:"Not"}]},
+ kaliplar:{ad:"Kalıp",f:[{k:"kod",l:"Kalıp kodu",ph:"ör. K-01",req:1},{k:"ad",l:"Kalıp adı",ph:"ör. Kolon kalıbı 1"},{k:"maxBoy",l:"En fazla eleman boyu (m)",t:"num"},{k:"adetDokum",l:"Bir dökümde en fazla eleman",t:"num",d:1,h:"Uzun yataklarda aynı anda birden fazla eleman dökülüyorsa (ör. aşık)."},{k:"yatakBoyu",l:"Yatak / kalıp boyu (m)",t:"num",h:"Girilirse bir dökümdeki elemanların boy toplamı bunu geçemez."},{k:"aktif",l:"Kullanımda",t:"chk",d:true},{k:"kesitler",l:"Dökebildiği kesitler",t:"multi"},{k:"not",l:"Not"}]},
+ projeler:{ad:"Proje",f:[{k:"kod",l:"Proje kodu",ph:"ör. P-2026-14",req:1},{k:"ad",l:"Proje adı",req:1},{k:"musteri",l:"Müşteri"},{k:"baslangic",l:"Üretim başlangıcı (hedef)",t:"date"},{k:"bitis",l:"Üretim bitişi (hedef)",t:"date"},{k:"oncelik",l:"Öncelik",t:"sel",o:()=>[["1","1 (en yüksek)"],["2","2"],["3","3"],["4","4"],["5","5"]],d:"3"},{k:"not",l:"Not"}]},
+ elemanlar:{ad:"Eleman",f:[{k:"projeId",l:"Proje",t:"sel",o:()=>arr("projeler").sort((a,b)=>nat(a.kod,b.kod)).map(p=>[p.id,`${p.kod} ${p.ad}`]),req:1},{k:"poz",l:"Poz / eleman no",ph:"ör. K-12",req:1},{k:"tip",l:"Eleman tipi",t:"sel",o:()=>TIPLER.map(x=>[x,x]),req:1},{k:"kesitId",l:"Kesit",t:"sel",o:v=>arr("kesitler").filter(k=>k.tip===v.tip).sort((a,b)=>nat(a.ad,b.ad)).map(k=>[k.id,k.ad])},{k:"boy",l:"Boy (m)",t:"num"},{k:"adet",l:"Adet",t:"num",d:1,req:1},{k:"hacim",l:"Hacim (m³ / adet)",t:"num",h:"Boşsa kesit alanı × boy ile hesaplanır."},{k:"istenen",l:"İstenen tarih",t:"date",h:"Sevk veya montaj için elemanın hazır olması gereken gün."},{k:"not",l:"Not"}]}
+};
+function fieldHTML(f,v){
+ const val=v[f.k]??"";const id="f_"+f.k;
+ if(f.t==="chk")return `<label class="ck"><input type="checkbox" id="${id}" ${val!==false?"checked":""}> ${esc(f.l)}</label>`;
+ if(f.t==="multi"){const sel=new Set(v[f.k]||[]);const g=TIPLER.map(t=>{const ks=arr("kesitler").filter(k=>k.tip===t).sort((a,b)=>nat(a.ad,b.ad));return ks.length?`<h4>${esc(t)}</h4>`+ks.map(k=>`<label class="ck"><input type="checkbox" name="${id}" value="${esc(k.id)}" ${sel.has(k.id)?"checked":""}>${esc(k.ad)}</label>`).join(""):""}).join("");
+  return `<div class="f"><label>${esc(f.l)}</label><div class="multi">${g||'<span class="mut">Önce "Tipler ve kesitler" sekmesinden kesit ekleyin.</span>'}</div></div>`}
+ let inp;
+ if(f.t==="sel")inp=`<select id="${id}"><option value="">Seçin</option>${f.o(v).map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(val)?"selected":""}>${esc(b)}</option>`).join("")}</select>`;
+ else inp=`<input id="${id}" type="${f.t==="num"?"text":f.t==="date"?"date":"text"}" ${f.t==="num"?'inputmode="decimal"':""} value="${esc(val)}" placeholder="${esc(f.ph||"")}">`;
+ return `<div class="f"><label for="${id}">${esc(f.l)}${f.req?" *":""}</label>${inp}${f.h?`<small>${esc(f.h)}</small>`:""}</div>`;
+}
+function readForm(c){const o={};for(const f of S[c].f){if(f.t==="chk")o[f.k]=$("#f_"+f.k).checked;else if(f.t==="multi")o[f.k]=[...document.querySelectorAll(`input[name=f_${f.k}]:checked`)].map(x=>x.value);else{const r=$("#f_"+f.k).value.trim();o[f.k]=f.t==="num"?num(r):r}}return o}
+
+function modal(title,body,btns){$("#mt").textContent=title;$("#mb").innerHTML=body;$("#mf").innerHTML="";for(const [l,cls,fn] of btns){const b=document.createElement("button");b.className="btn "+cls;b.textContent=l;b.onclick=fn;$("#mf").append(b)}$("#ov").hidden=false;setTimeout(()=>$("#mb").querySelector("input,select,textarea")?.focus(),30)}
+const close=()=>{$("#ov").hidden=true;render()};
+$("#ov").addEventListener("click",e=>{if(e.target.id==="ov")close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#ov").hidden)close()});
+
+function openForm(c,id,preset){
+ if(!db||readOnly)return;
+ const cur=id?{...st[c].get(id)}:{...Object.fromEntries(S[c].f.filter(f=>f.d!=null).map(f=>[f.k,f.d])),...(preset||{})};
+ const draw=v=>`<div class="grid2">${S[c].f.filter(f=>f.t!=="multi"&&f.k!=="not").map(f=>fieldHTML(f,v)).join("")}</div>${S[c].f.filter(f=>f.t==="multi"||f.k==="not").map(f=>fieldHTML(f,v)).join("")}<div class="err" id="ferr"></div>`;
+ modal((id?"Düzenle: ":"Yeni ")+S[c].ad.toLocaleLowerCase("tr"),draw(cur),[["Vazgeç","",close],["Kaydet","p",()=>save(c,id,cur)]]);
+ if(c==="elemanlar")$("#f_tip").onchange=()=>{const f=S.elemanlar.f.find(x=>x.k==="kesitId");$("#f_kesitId").outerHTML=fieldHTML(f,{tip:$("#f_tip").value}).match(/<select[\s\S]*<\/select>/)[0]};
+}
+async function save(c,id,cur){
+ const v=readForm(c);const miss=S[c].f.filter(f=>f.req&&(v[f.k]===""||v[f.k]==null)).map(f=>f.l);
+ if(miss.length){$("#ferr").textContent="Doldurulması gereken alanlar: "+miss.join(", ");return}
+ const ref=id?db.collection(c).doc(id):db.collection(c).doc();
+ try{await ref.set({...v,olusturma:cur.olusturma||Date.now(),guncelleme:Date.now()});close()}catch(e){writeErr(e,"#ferr")}
+}
+function writeErr(e,sel){if(e?.code==="invalid_argument"){readOnly=true;render()}const m=e?.code==="invalid_argument"?"Bu sayfada değişiklik yapma yetkiniz yok (yalnızca görüntüleme).":e?.code==="quota_exceeded"?"Veritabanı dolu: "+(e.message||""):"Kaydedilemedi, tekrar deneyin.";if(sel&&$(sel))$(sel).textContent=m;else flash(m)}
+function flash(m){$("#syncTxt").textContent=m}
+function askDel(c,id){
+ const x=st[c].get(id);if(!x)return;let extra="";
+ if(c==="kesitler"){const n=arr("elemanlar").filter(e=>e.kesitId===id).length;if(n)extra=` Bu kesiti kullanan ${n} eleman pozu var; kesitleri boş kalır.`}
+ if(c==="projeler"){const n=arr("elemanlar").filter(e=>e.projeId===id).length;if(n)extra=` Projeye bağlı ${n} eleman pozu da silinecek.`}
+ modal("Silinsin mi?",`<p>${esc(x.kod||x.poz||(x.tip+" "+x.ad))} kalıcı olarak silinecek.${esc(extra)}</p><div class="err" id="ferr"></div>`,[["Vazgeç","",close],["Sil","p",async()=>{try{if(c==="projeler")for(const e of arr("elemanlar").filter(e=>e.projeId===id))await db.collection("elemanlar").doc(e.id).delete();await db.collection(c).doc(id).delete();close()}catch(e){writeErr(e,"#ferr")}}]]);
+}
+
+/* ---------- içe aktarma ---------- */
+function parseDate(v){if(v==null||v==="")return"";if(typeof v==="number"){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return d.toISOString().slice(0,10)}const s=String(v).trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;m=s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;return""}
+function matchTip(s){const n=norm(s);if(!n)return"Diğer";return TIPLER.find(t=>norm(t)===n)||TIPLER.find(t=>n.includes(norm(t))||norm(t).includes(n))||(n.startsWith("TT")?"TT Plak":n.startsWith("KOLON")?"Kolon":"Diğer")}
+let imp={rows:[]};
+function openImport(){
+ if(!db||readOnly)return;
+ const ps=arr("projeler").sort((a,b)=>nat(a.kod,b.kod));
+ if(!ps.length){modal("Önce proje ekleyin","<p>Elemanlar bir projeye bağlanır. Projeler sekmesinden bir proje ekleyip tekrar deneyin.</p>",[["Tamam","p",close]]);return}
+ modal("Excel'den eleman aktar",`<div class="f"><label for="ip">Proje *</label><select id="ip">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.kod+" "+p.ad)}</option>`).join("")}</select></div>
+ <p class="mut" style="margin:0">Sütun sırası: <b>Poz · Tip · Kesit · Boy (m) · Adet · Hacim m³/adet · İstenen tarih</b>. Son ikisi boş olabilir. Başlık satırı varsa atlanır. Excel'den satırları kopyalayıp yapıştırın ya da dosya seçin.</p>
+ <textarea id="it" placeholder="K-01&#9;Kolon&#9;50x50&#9;8,4&#9;6&#9;&#9;15.01.2027"></textarea>
+ <div class="f"><label for="if">veya dosya (.xlsx, .xls, .csv)</label><input type="file" id="if" accept=".xlsx,.xls,.csv"></div>
+ <div id="iprev"></div><div class="err" id="ferr"></div>`,[["Vazgeç","",close],["Önizle","",()=>preview(textRows($("#it").value))],["İçe aktar","p",runImport]]);
+ $("#if").onchange=async e=>{const file=e.target.files[0];if(!file)return;$("#iprev").textContent="Dosya okunuyor…";try{await loadXLSX();const wb=XLSX.read(await file.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];preview(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""}))}catch(err){$("#iprev").textContent="";$("#ferr").textContent="Dosya okunamadı. Satırları kopyalayıp yapıştırmayı deneyin."}};
+}
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.append(s)})}
+function textRows(t){return t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes("\t")?l.split("\t"):l.split(";"))}
+function preview(rows){
+ rows=rows.filter(r=>r.some(c=>String(c).trim()!==""));
+ if(rows.length&&/poz|tip|kesit/i.test(rows[0].join(" ")))rows=rows.slice(1);
+ const newK=new Map();
+ imp.rows=rows.map(r=>{const tip=matchTip(r[1]);const kad=String(r[2]??"").trim();let k=arr("kesitler").find(x=>x.tip===tip&&norm(x.ad)===norm(kad));if(!k&&kad){const key=tip+"|"+norm(kad);if(!newK.has(key))newK.set(key,{tip,ad:kad});}
+  return {poz:String(r[0]??"").trim(),tip,kad,kesitId:k?.id||"",boy:num(r[3]),adet:num(r[4])||1,hacim:num(r[5]),istenen:parseDate(r[6])}}).filter(r=>r.poz);
+ imp.newK=newK;
+ $("#iprev").innerHTML=imp.rows.length?`<p><b>${imp.rows.length}</b> poz, toplam <b>${imp.rows.reduce((s,r)=>s+r.adet,0)}</b> adet okunacak.${newK.size?` Listede olmayan <b>${newK.size}</b> kesit otomatik eklenecek: ${[...newK.values()].map(k=>esc(k.tip+" "+k.ad)).join(", ")}.`:""}</p><div class="scroll"><table><tr><th>Poz</th><th>Tip</th><th>Kesit</th><th class="n">Boy</th><th class="n">Adet</th><th>İstenen</th></tr>${imp.rows.slice(0,8).map(r=>`<tr><td>${esc(r.poz)}</td><td>${esc(r.tip)}</td><td>${esc(r.kad)}</td><td class="n">${fmt(r.boy,2)}</td><td class="n">${r.adet}</td><td>${esc(fdate(r.istenen))}</td></tr>`).join("")}</table></div>${imp.rows.length>8?`<p class="mut">ve ${imp.rows.length-8} satır daha</p>`:""}`:'<p class="err">Okunacak satır bulunamadı.</p>';
+}
+async function runImport(){
+ if(!imp.rows.length)preview(textRows($("#it").value));if(!imp.rows.length)return;
+ const pid=$("#ip").value;const btns=[...document.querySelectorAll("#mf button")];btns.forEach(b=>b.disabled=true);
+ try{const kmap=new Map();let i=0;
+  for(const [key,k] of imp.newK){const ref=db.collection("kesitler").doc();await ref.set({tip:k.tip,ad:k.ad,alan:null,not:"İçe aktarmada eklendi",olusturma:Date.now(),guncelleme:Date.now()});kmap.set(key,ref.id)}
+  for(const r of imp.rows){const kid=r.kesitId||kmap.get(r.tip+"|"+norm(r.kad))||"";await db.collection("elemanlar").doc().set({projeId:pid,poz:r.poz,tip:r.tip,kesitId:kid,boy:r.boy,adet:r.adet,hacim:r.hacim,istenen:r.istenen,not:"",olusturma:Date.now(),guncelleme:Date.now()});i++;$("#iprev").innerHTML=`<p>Aktarılıyor: ${i} / ${imp.rows.length}</p>`}
+  imp={rows:[]};close();
+ }catch(e){btns.forEach(b=>b.disabled=false);writeErr(e,"#ferr")}
+}
+
+/* ---------- görünümler ---------- */
+const actBtns=(c,id)=>readOnly||!db?"":`<button class="btn s" data-a="edit" data-c="${c}" data-id="${esc(id)}">Düzenle</button> <button class="btn s d" data-a="del" data-c="${c}" data-id="${esc(id)}">Sil</button>`;
+const head=(t,note,btns)=>`<div class="bar"><h2>${t}</h2>${btns}</div>${note?`<p class="note">${note}</p>`:""}${readOnly?'<div class="ban">Bu sayfayı yalnızca görüntüleyebilirsiniz. Değişiklik için sayfa sahibinden düzenleme izni isteyin.</div>':""}`;
+const addBtn=(c,l)=>readOnly||!db?"":`<button class="btn p" data-a="add" data-c="${c}">${l}</button>`;
+
+function vPlan(){
+ const c=cal();const meta=st.meta;const ps=arr("projeler").sort((a,b)=>(num(a.oncelik)||3)-(num(b.oncelik)||3)||nat(a.kod,b.kod));
+ const dis=readOnly||!db;
+ const ctl=`<div class="pctl"><div class="f"><label for="pstart">Plan başlangıcı</label><input type="date" id="pstart" value="${esc(ui.pstart||today())}" ${dis?"disabled":""}></div>${dis?"":`<button class="btn p" id="prun" data-a="plan">${st.plan.size?"Yeniden planla":"Planı oluştur"}</button>`}<span id="pmsg" class="mut"></span><span style="margin-left:auto"></span>${st.plan.size?'<button class="btn" data-a="xplan">Planı Excel\'e aktar</button>':""}<span id="xmsg" class="mut"></span></div>
+ <div class="pmeta">${meta?`Son plan: ${esc(fdate(meta.baslangic))} başlangıçlı, ${esc(new Date(meta.olusturma).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"}))} tarihinde oluşturuldu.${meta.atanamayan?` <span class="warn">${meta.atanamayan} adet uygun kalıp olmadığı için atanamadı.</span>`:""}`:"Henüz plan yok. Başlangıç tarihini seçip planı oluşturun."} Döküldü işaretli elemanlar yeniden planlamada yerinde kalır.</div>`;
+ const prow=ps.map(p=>{const x=projPlan(p.id);if(!x.need)return"";const gecS=p.baslangic&&x.first&&x.first>p.baslangic;const gec=p.bitis&&x.ready&&x.ready>p.bitis?D.diff(x.ready,p.bitis):0;
+  return `<tr><td><span class="chip" style="border-left:5px solid ${projRenk(p.id)}">${esc(p.kod)}</span> ${esc(p.ad)}</td><td>${esc(fdate(p.baslangic))}</td><td>${esc(fdate(p.bitis))}</td><td class="${gecS?"warn":""}">${esc(fdate(x.first))}</td><td>${esc(fdate(x.ready))}</td><td class="n">${x.n} / ${x.need}</td><td>${!x.n?'<span class="mut">planlanmadı</span>':x.n<x.need?'<span class="warn">eksik atama</span>':gec?`<span class="warn">${gec} gün gecikme</span>`:p.bitis?'<span class="okc">zamanında</span>':""}${x.late?` <span class="warn">(${x.late} poz istenen tarihi aşıyor)</span>`:""}</td></tr>`}).join("");
+ let w0=ui.w0||meta?.baslangic||today();w0=D.add(w0,-D.dow(w0));const days=[...Array(14)].map((_,i)=>D.add(w0,i));const td=today();
+ const kal=arr("kaliplar").filter(k=>k.aktif!==false||st.plan.has(k.id)).sort((a,b)=>nat(a.kod,b.kod));
+ const by=new Map();for(const it of planItems()){const k=it.m+"|"+it.d;if(!by.has(k))by.set(k,[]);by.get(k).push(it)}
+ const pv=ui.pv==="proje";
+ const cells=(mid,pid)=>days.map(d=>`<td class="${c.isW(d)?"":"off"}">${(by.get(mid+"|"+d)||[]).filter(it=>!pid||st.elemanlar.get(it.e).projeId===pid).sort((a,b)=>(a.s||0)-(b.s||0)).map(it=>{const e=st.elemanlar.get(it.e);const late=e.istenen&&c.hazir(it.d)>e.istenen;
+  return `<button class="cast${it.dk?" dk":""}${late?" late":""}" style="--pc:${projRenk(e.projeId)}" data-a="cast" data-m="${esc(mid)}" data-i="${esc(it.id)}" title="${esc(e.poz+" #"+it.n+" · "+(st.projeler.get(e.projeId)?.kod||"")+" · "+(st.kaliplar.get(mid)?.kod||""))}">${it.dk?"✓ ":""}${esc(e.poz)} <small>#${it.n}</small></button>`}).join("")}</td>`).join("");
+ let prjRows="";
+ if(pv){const all=planItems();const dset=new Set(days);
+  prjRows=ps.map(p=>{const pi=all.filter(it=>st.elemanlar.get(it.e)?.projeId===p.id);if(!pi.length)return"";
+   const mids=[...new Set(pi.map(it=>it.m))].sort((a,b)=>nat(st.kaliplar.get(a)?.kod||a,st.kaliplar.get(b)?.kod||b));const wk=pi.filter(it=>dset.has(it.d)).length;const shut=ui.pc?.[p.id];
+   const hdr=`<tr class="ph"><td colspan="15"><button class="pht" data-a="pc" data-id="${esc(p.id)}">${shut?"▸":"▾"}</button> <span class="chip" style="border-left:5px solid ${projRenk(p.id)}">${esc(p.kod)}</span> ${esc(p.ad||"")} <span class="mut">· ${mids.length} kalıp · bu iki haftada ${wk} döküm · toplam ${pi.length}</span></td></tr>`;
+   if(shut)return hdr;
+   return hdr+mids.map(m=>{const k=st.kaliplar.get(m);return `<tr><td class="mk sub" title="${esc(k?.ad||"")}">${esc(k?.kod||m)}</td>${cells(m,p.id)}</tr>`}).join("")}).join("")||`<tr><td colspan="15" class="empty">Planlanmış proje yok.</td></tr>`}
+ const grid=`<div class="wk"><span class="seg"><button class="btn s${pv?"":" on"}" data-a="pv" data-v="kalip">Kalıp bazlı</button><button class="btn s${pv?" on":""}" data-a="pv" data-v="proje">Proje bazlı</button></span><button class="btn s" data-a="wk" data-n="-7">‹ Önceki</button><button class="btn s" data-a="wk" data-n="0">Bugün</button><button class="btn s" data-a="wk" data-n="7">Sonraki ›</button><b>${esc(fdate(days[0]))} – ${esc(fdate(days[13]))}</b></div>
+ <div class="gw"><table class="gt"><thead><tr><th class="mk">${pv?"Proje / kalıp":"Kalıp"}</th>${days.map(d=>`<th class="${d===td?"td":""}">${GUNLER[D.dow(d)]}<br>${d.slice(8)}.${d.slice(5,7)}</th>`).join("")}</tr></thead><tbody>${pv?prjRows:kal.map(k=>`<tr><td class="mk">${esc(k.kod)}</td>${cells(k.id,null)}</tr>`).join("")||`<tr><td colspan="15" class="empty">Aktif kalıp yok.</td></tr>`}</tbody></table></div>
+ <div class="lg"><span>Sol renk: proje</span><span>Dolu renk ve ✓: döküldü</span><span class="warn">Kırmızı çerçeve: istenen tarihten sonra hazır</span><span>Taralı: çalışılmayan gün</span></div>`;
+ const erow=arr("elemanlar").sort((a,b)=>(a.istenen||"9").localeCompare(b.istenen||"9")||nat(a.poz,b.poz)).map(e=>{const x=PI.get(e.id);const ad=num(e.adet)||0;
+  return `<tr><td>${esc(st.projeler.get(e.projeId)?.kod||"")}</td><td><b>${esc(e.poz)}</b></td><td>${esc(e.tip+" "+(st.kesitler.get(e.kesitId)?.ad||""))}</td><td class="n">${x?x.n:0} / ${ad}</td><td>${esc(fdate(x?.first))}</td><td>${esc(fdate(x?.last))}</td><td>${esc(fdate(x?.ready))}</td><td>${esc(fdate(e.istenen))}</td><td>${!x?'<span class="warn">atanmadı</span>':!x.full?'<span class="warn">eksik</span>':x.late?`<span class="warn">${x.late} gün geç</span>`:'<span class="okc">tamam</span>'}</td></tr>`}).join("");
+ return head("Üretim planı","Motor elemanları önce proje önceliğine, sonra istenen tarihe göre sıralar ve her birini dökebilecek kalıplardan en erken boş güne yerleştirir. Aynı gün için seçenek varsa kalıp ayarı değişmesin diye aynı kesiti döken kalıp tercih edilir. Söküm ertesi çalışma günü sabahı kabul edilir; eleman o gün hazır sayılır. Bir dökümü taşımak veya döküldü işaretlemek için tablodaki elemana tıklayın.","")
+ +`<div class="card">${ctl}${prow?`<div class="scroll"><table class="stack"><thead><tr><th>Proje</th><th>Hedef başlangıç</th><th>Hedef bitiş</th><th>Planlanan başlangıç</th><th>Planlanan bitiş (hazır)</th><th class="n">Atanan adet</th><th>Durum</th></tr></thead><tbody>${prow}</tbody></table></div>`:""}</div>
+ <div class="card" style="margin-top:16px">${grid}</div>
+ <details><summary>Eleman bazında plan (${arr("elemanlar").length} poz)</summary><div class="card"><table class="stack"><thead><tr><th>Proje</th><th>Poz</th><th>Kesit</th><th class="n">Atanan</th><th>İlk döküm</th><th>Son döküm</th><th>Hazır</th><th>İstenen</th><th>Durum</th></tr></thead><tbody>${erow||'<tr><td colspan="9" class="empty">Eleman yok.</td></tr>'}</tbody></table></div></details>`;
+}
+
+/* ---------- 3. adım: Gantt, günlük döküm, doluluk, Excel ---------- */
+let dl=null;
+async function getDl(){if(dl===null){try{dl=await window.claude?.use("downloads")}catch{dl=null}dl=dl||false}return dl||null}
+function castRows(filter){const c=cal();return planItems().filter(filter||(()=>true)).map(it=>{const e=st.elemanlar.get(it.e);const p=st.projeler.get(e.projeId);const k=st.kaliplar.get(it.m);const h=hacimAdet(e);const late=e.istenen&&c.hazir(it.d)>e.istenen;
+ return {it,e,p,k,h,tarih:it.d,vardiya:Math.floor((it.s||0)/c.dv)+1,kalip:k?.kod||it.m,proje:p?.kod||"",poz:e.poz,no:it.n,tip:e.tip,kesit:st.kesitler.get(e.kesitId)?.ad||"",boy:num(e.boy),m3:h,ton:h?h*2.5:null,hazir:c.hazir(it.d),istenen:e.istenen||"",durum:it.dk?"Döküldü":"Planlandı",late}}).sort((a,b)=>a.tarih.localeCompare(b.tarih)||nat(a.kalip,b.kalip)||a.vardiya-b.vardiya)}
+async function saveXlsx(name,sheets,msgSel){
+ const d=await getDl();if(!d){$(msgSel).textContent="Bu görünümde dosya indirilemiyor. Sayfayı claude.ai üzerinde açın.";return}
+ try{$(msgSel).textContent="Hazırlanıyor…";await loadXLSX();const wb=XLSX.utils.book_new();for(const [n,rows] of sheets){const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=rows[0].map((h,i)=>({wch:Math.max(8,...rows.slice(0,200).map(r=>String(r[i]??"").length+2))}));XLSX.utils.book_append_sheet(wb,ws,n.slice(0,31))}
+  const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});await d.save({filename:name,data:new Uint8Array(buf)});$(msgSel).textContent="İndirildi."}
+ catch(e){$(msgSel).textContent=e?.code==="declined"?"İndirme iptal edildi.":"Dosya oluşturulamadı."}
+}
+const r2=x=>x==null?"":Math.round(x*100)/100;
+function exportPlan(){
+ const rows=castRows();const H=["Döküm tarihi","Vardiya","Kalıp","Proje","Poz","Adet no","Tip","Kesit","Boy (m)","m³","Ton","Hazır (söküm)","İstenen","Durum","Gecikme"];
+ const s1=[H,...rows.map(r=>[fdate(r.tarih),r.vardiya,r.kalip,r.proje,r.poz,r.no,r.tip,r.kesit,r.boy??"",r2(r.m3),r2(r.ton),fdate(r.hazir),fdate(r.istenen),r.durum,r.late?"Evet":""])];
+ const s2=[["Proje","Ad","Hedef başlangıç","Hedef bitiş","Planlanan başlangıç","Planlanan bitiş","Atanan adet","Toplam adet","Geciken poz"],...arr("projeler").sort((a,b)=>nat(a.kod,b.kod)).map(p=>{const x=projPlan(p.id);return [p.kod,p.ad,fdate(p.baslangic),fdate(p.bitis),fdate(x.first),fdate(x.ready),x.n,x.need,x.late]})];
+ const s3=[["Kalıp","Ad","Döküm sayısı","İlk döküm","Son döküm"],...arr("kaliplar").sort((a,b)=>nat(a.kod,b.kod)).map(k=>{const its=(st.plan.get(k.id)||[]);const ds=its.map(i=>i.d).sort();return [k.kod,k.ad||"",its.length,fdate(ds[0]),fdate(ds[ds.length-1])]})];
+ saveXlsx(`uretim-plani-${today()}.xlsx`,[["Dökümler",s1],["Projeler",s2],["Kalıplar",s3]],"#xmsg");
+}
+function dayCasts(d){return castRows(it=>it.d===d)}
+function exportDay(d){const rows=dayCasts(d);saveXlsx(`dokum-listesi-${d}.xlsx`,[[`Döküm ${fdate(d)}`,[["Kalıp","Vardiya","Proje","Poz","Adet no","Tip","Kesit","Boy (m)","m³","Ton","İstenen","Durum"],...rows.map(r=>[r.kalip,r.vardiya,r.proje,r.poz,r.no,r.tip,r.kesit,r.boy??"",r2(r.m3),r2(r.ton),fdate(r.istenen),r.durum]),["","","","","","","","Toplam",r2(rows.reduce((s,r)=>s+(r.m3||0),0)),r2(rows.reduce((s,r)=>s+(r.ton||0),0)),"",""]]]],"#dmsg")}
+async function printDay(d){
+ const dd=await getDl();if(!dd){$("#dmsg").textContent="Bu görünümde dosya indirilemiyor.";return}
+ const rows=dayCasts(d);const m3=rows.reduce((s,r)=>s+(r.m3||0),0);
+ const html=`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Döküm listesi ${esc(fdate(d))}</title><style>body{font:13px Arial,sans-serif;margin:24px}h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #999;padding:5px 6px;text-align:left}th{background:#eee}td.n{text-align:right}.ck{width:60px}@media print{body{margin:8mm}}</style></head><body><h1>Günlük döküm listesi: ${esc(fdate(d))} ${GUNLER[D.dow(d)]}</h1><div>${rows.length} döküm · ${fmt(m3,2)} m³ · ${fmt(m3*2.5,1)} ton</div><table><tr><th>Kalıp</th><th>Vrd</th><th>Proje</th><th>Poz</th><th>Tip / kesit</th><th>Boy (m)</th><th>m³</th><th class="ck">Döküldü</th><th class="ck">Söküldü</th><th>Not</th></tr>${rows.map(r=>`<tr><td>${esc(r.kalip)}</td><td>${r.vardiya}</td><td>${esc(r.proje)}</td><td><b>${esc(r.poz)}</b> #${r.no}</td><td>${esc(r.tip+" "+r.kesit)}</td><td class="n">${fmt(r.boy,2)}</td><td class="n">${r.m3?fmt(r.m3,2):""}</td><td></td><td></td><td></td></tr>`).join("")}</table><p style="margin-top:30px">Hazırlayan: ____________ &nbsp;&nbsp; Kontrol: ____________</p><script>window.onload=()=>window.print()<\/script></body></html>`;
+ try{await dd.save({filename:`dokum-listesi-${d}.html`,data:html});$("#dmsg").textContent="İndirildi. Dosyayı açınca yazdırma penceresi gelir."}catch(e){$("#dmsg").textContent=e?.code==="declined"?"İndirme iptal edildi.":"Dosya oluşturulamadı."}
+}
+async function toggleDk(m,id,val){const items=(st.plan.get(m)||[]).map(x=>x.id===id?{...x,dk:val,pin:false}:x);try{await db.doc("plankalip/"+m).set({items})}catch(e){writeErr(e,"#dmsg")}}
+
+function vGunluk(){
+ const c=cal();let d=ui.gd||today();const rows=dayCasts(d);const prevW=(()=>{let x=D.add(d,-1);for(let i=0;i<30&&!c.isW(x);i++)x=D.add(x,-1);return x})();
+ const sok=castRows(it=>c.hazir(it.d)===d);const m3=rows.reduce((s,r)=>s+(r.m3||0),0);const dis=readOnly||!db;
+ const tbl=(rs,ck)=>`<div class="card"><table class="stack"><thead><tr><th>Kalıp</th><th class="n">Vardiya</th><th>Proje</th><th>Poz</th><th>Tip / kesit</th><th class="n">Boy (m)</th><th class="n">m³</th><th class="n">Ton</th><th>İstenen</th>${ck?"<th>Seç</th><th>Döküldü</th><th></th>":""}</tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.kalip)}</b></td><td class="n">${r.vardiya}</td><td><span class="chip" style="border-left:5px solid ${projRenk(r.e.projeId)}">${esc(r.proje)}</span></td><td><b>${esc(r.poz)}</b> <span class="mut">#${r.no}</span></td><td>${esc(r.tip+" "+r.kesit)}</td><td class="n">${fmt(r.boy,2)}</td><td class="n">${r.m3?fmt(r.m3,2):""}</td><td class="n">${r.ton?fmt(r.ton,1):""}</td><td class="${r.late?"warn":""}">${esc(fdate(r.istenen))}</td>${ck?`<td>${r.it.dk||dis?"":`<input type="checkbox" class="selc" data-sel="${esc(r.it.m+"|"+r.it.id)}" ${ui.sel?.has(r.it.m+"|"+r.it.id)?"checked":""} aria-label="Seç">`}</td><td><label class="ck"><input type="checkbox" data-dk="1" data-m="${esc(r.it.m)}" data-i="${esc(r.it.id)}" ${r.it.dk?"checked":""} ${dis?"disabled":""}> ${r.it.dk?"Evet":"Hayır"}</label></td><td>${r.it.dk||dis?"":`<button class="btn s" data-a="ertele" data-m="${esc(r.it.m)}" data-i="${esc(r.it.id)}" title="Bu kalıbın bu günkü dökümü ve sonraki dökümleri seçilen iş günü kadar ileri kayar">Ertele</button>`}</td>`:""}</tr>`).join("")||`<tr><td colspan="${ck?12:9}" class="empty">Bu gün için kayıt yok.</td></tr>`}</tbody></table></div>`;
+ return head("Günlük döküm listesi","Seçilen gün hangi kalıba ne döküleceğini gösterir. Döküm yapıldıkça işaretleyin; işaretlenen elemanlar yeniden planlamada yerinde kalır. Dökülemeyen eleman için «Ertele»ye basın ya da birkaçını seçip «Seçilenleri ertele»ye basın: o kalıbın o günkü dökümü ve sonraki dökümleri yazdığınız iş günü kadar ileri kayar. Yazdırma sayfası indirilip açıldığında doğrudan yazdırılabilir.","")
+ +`<div class="card"><div class="pctl"><button class="btn s" data-a="gd" data-n="-1">‹ Önceki gün</button><div class="f"><label for="gd">Gün</label><input type="date" id="gd" value="${esc(d)}"></div><button class="btn s" data-a="gd" data-n="1">Sonraki gün ›</button><button class="btn s" data-a="gd" data-n="0">Bugün</button><span style="margin-left:auto"></span><button class="btn" data-a="xday">Excel indir</button><button class="btn p" data-a="pday">Yazdırma sayfası</button></div><div class="pmeta"><b style="color:var(--ink)">${esc(fdate(d))} ${GUNLER[D.dow(d)]}</b>${c.isW(d)?"":' <span class="warn">çalışılmayan gün</span>'} · ${rows.length} döküm · ${fmt(m3,2)} m³ · ${fmt(m3*2.5,1)} ton <span id="dmsg" class="mut"></span></div></div>
+ <h3 style="font-size:22px;margin:18px 0 8px">Dökülecekler</h3>${dis?"":`<div class="card erbar"><div class="f"><label for="ergun">Kaç iş günü ertelensin</label><input type="number" id="ergun" min="1" value="${esc(ui.ergun||1)}" style="width:90px"></div><button class="btn s" data-a="selall">Tümünü seç</button><button class="btn p" data-a="ersel">Seçilenleri ertele${ui.sel?.size?` (${ui.sel.size})`:""}</button><span class="mut">Satırdaki «Ertele» tek kalıbı, seçim ile birden fazla kalıbı aynı anda kaydırır.</span></div>`}${tbl(rows,true)}
+ <h3 style="font-size:22px;margin:22px 0 8px">Bu sabah sökülecekler <span class="mut" style="font:400 15px Barlow">(${esc(fdate(prevW))} dökümleri)</span></h3>${tbl(sok,false)}`;
+}
+function vGantt(){
+ const its=planItems();const c=cal();
+ if(!its.length)return head("Gantt şeması","","")+'<div class="card empty">Önce Üretim planı sekmesinden planı oluşturun.</div>';
+ let a="9999",b="0000";for(const it of its){if(it.d<a)a=it.d;const h=c.hazir(it.d);if(h>b)b=h}
+ const ps=arr("projeler").filter(p=>projPlan(p.id).n);for(const p of ps){if(p.baslangic&&p.baslangic<a)a=p.baslangic;if(p.bitis&&p.bitis>b)b=p.bitis}
+ a=D.add(a,-D.dow(a));const span=Math.max(7,D.diff(b,a)+1);const X=d=>Math.max(0,Math.min(100,D.diff(d,a)/span*100));
+ const ticks=[];const step=span>120?28:span>45?7:1;for(let i=0;i<=span;i+=step){const d=D.add(a,i);ticks.push(`<span style="left:${X(d)}%">${d.slice(8)}.${d.slice(5,7)}</span>`)}
+ const td=today();const tl=td>=a&&td<=b?`<div class="gnow" style="left:${X(td)}%"></div>`:"";
+ const bar=(f,t,col,cls,tt)=>`<div class="gb ${cls}" style="left:${X(f)}%;width:${Math.max(.6,X(t)-X(f))}%;--pc:${col}" title="${esc(tt)}"></div>`;
+ const rows=ps.sort((x,y)=>(projPlan(x.id).first||"").localeCompare(projPlan(y.id).first||"")).map(p=>{const x=projPlan(p.id);const col=projRenk(p.id);const open=ui.gx===p.id;
+  let h=`<div class="gr"><button class="gl" data-a="gx" data-id="${esc(p.id)}" aria-expanded="${open}">${open?"▾":"▸"} <b>${esc(p.kod)}</b> <span class="mut">${x.late?x.late+" geç":""}</span></button><div class="gt2">${tl}${p.baslangic&&p.bitis?bar(p.baslangic,p.bitis,col,"tgt","Hedef "+fdate(p.baslangic)+" – "+fdate(p.bitis)):""}${bar(x.first,x.ready,col,"pl",`${p.kod}: ${fdate(x.first)} – ${fdate(x.ready)}`)}</div></div>`;
+  if(open)h+=arr("elemanlar").filter(e=>e.projeId===p.id&&PI.get(e.id)).sort((u,v)=>PI.get(u.id).first.localeCompare(PI.get(v.id).first)||nat(u.poz,v.poz)).map(e=>{const y=PI.get(e.id);return `<div class="gr sub"><div class="gl">${esc(e.poz)} <span class="mut">${y.n} ad.</span></div><div class="gt2">${tl}${bar(y.first,y.ready,col,"pl"+(y.late?" late":""),`${e.poz}: ${fdate(y.first)} – ${fdate(y.ready)}${e.istenen?" · istenen "+fdate(e.istenen):""}`)}${e.istenen?`<div class="gist" style="left:${X(e.istenen)}%" title="İstenen ${esc(fdate(e.istenen))}"></div>`:""}</div></div>`}).join("");
+  return h}).join("");
+ return head("Gantt şeması","Her proje için planlanan üretim aralığı (dolu çubuk) ve hedef aralık (açık çubuk) gösterilir. Projeye tıklayınca pozları açılır; kırmızı çubuklar istenen tarihten sonra hazır olan pozlardır, siyah çizgi istenen tarihtir.","")
+ +`<div class="card gwrap"><div class="gr gh"><div class="gl"></div><div class="gt2 gax">${ticks.join("")}</div></div>${rows}</div>`;
+}
+function vDoluluk(){
+ const c=cal();let d0=ui.dd||today();d0=D.add(d0,-D.dow(d0));const days=[...Array(28)].map((_,i)=>D.add(d0,i));const wd=days.filter(c.isW);
+ const kal=arr("kaliplar").filter(k=>k.aktif!==false).sort((a,b)=>nat(a.kod,b.kod));const its=planItems().filter(i=>i.d>=days[0]&&i.d<=days[27]);
+ const cap=wd.length*c.cap;const byK=new Map();const seenS=new Set();for(const i of its){const u=i.m+"|"+i.d+"|"+(i.s||0);if(seenS.has(u))continue;seenS.add(u);byK.set(i.m,(byK.get(i.m)||0)+1)}
+ const tot=kal.reduce((s,k)=>s+(byK.get(k.id)||0),0);const totCap=cap*kal.length;
+ const m3d=new Map();for(const i of its){const e=st.elemanlar.get(i.e);const h=hacimAdet(e)||0;m3d.set(i.d,(m3d.get(i.d)||0)+h)}const mx=Math.max(1,...m3d.values());
+ return head("Kalıp doluluğu",`Seçilen 4 haftada her kalıbın kaç döküm yaptığı, çalışma günü × vardiya × döküm kapasitesine oranlanır. Alttaki çubuklar günlük beton miktarını gösterir.`,"")
+ +`<div class="card"><div class="pctl"><button class="btn s" data-a="dd" data-n="-28">‹ Önceki 4 hafta</button><div class="f"><label for="ddi">Başlangıç haftası</label><input type="date" id="ddi" value="${esc(days[0])}"></div><button class="btn s" data-a="dd" data-n="28">Sonraki 4 hafta ›</button></div>
+ <div class="pmeta">${esc(fdate(days[0]))} – ${esc(fdate(days[27]))} · ${wd.length} çalışma günü · toplam ${tot} / ${totCap} döküm · <b style="color:var(--ink)">%${totCap?Math.round(tot/totCap*100):0} doluluk</b> · ${fmt([...m3d.values()].reduce((s,x)=>s+x,0),1)} m³</div>
+ <div style="padding:6px 20px 18px">${kal.map(k=>{const n=byK.get(k.id)||0;const p=cap?Math.round(n/cap*100):0;return `<div class="occ"><span class="ok2"><b>${esc(k.kod)}</b> <span class="mut">${esc(k.ad||"")}</span></span><span class="ob"><i style="width:${Math.min(100,p)}%;background:${p>=90?"var(--ac)":p>=50?"#2f7d4f":"#8a9399"}"></i></span><span class="n">%${p}</span><span class="n mut">${n}/${cap}</span></div>`}).join("")||'<p class="mut">Aktif kalıp yok.</p>'}</div></div>
+ <div class="card" style="margin-top:16px"><div class="pmeta"><b style="color:var(--ink)">Günlük beton (m³)</b></div><div class="m3c">${days.map(d=>{const v=m3d.get(d)||0;return `<div class="m3d${c.isW(d)?"":" off"}" title="${esc(fdate(d))}: ${fmt(v,1)} m³"><i style="height:${v/mx*100}%"></i><span>${d.slice(8)}</span></div>`}).join("")}</div></div>`;
+}
+function vElemanlar(){
+ const ps=arr("projeler").sort((a,b)=>nat(a.kod,b.kod));const q=norm(ui.q);
+ let es=arr("elemanlar").filter(e=>(!ui.fp||e.projeId===ui.fp)&&(!ui.ft||e.tip===ui.ft)&&(!q||norm(e.poz+kesitAd(e.kesitId)+e.tip).includes(q)));
+ es.sort((a,b)=>(a.istenen||"9").localeCompare(b.istenen||"9")||nat(a.poz,b.poz));
+ const tot=es.reduce((s,e)=>{const h=hacimAdet(e);s.a+=num(e.adet)||0;s.m+=h?(h*(num(e.adet)||0)):0;return s},{a:0,m:0});
+ const filt=`<select id="fp" aria-label="Proje filtresi"><option value="">Tüm projeler</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===ui.fp?"selected":""}>${esc(p.kod)}</option>`).join("")}</select><select id="ft" aria-label="Tip filtresi"><option value="">Tüm tipler</option>${TIPLER.map(t=>`<option ${t===ui.ft?"selected":""}>${t}</option>`).join("")}</select><input id="q" placeholder="Poz veya kesit ara" value="${esc(ui.q)}" aria-label="Ara">`;
+ const btns=`${filt}${readOnly||!db?"":'<button class="btn" data-a="import">Excel\'den aktar</button>'}${addBtn("elemanlar","+ Eleman")}`;
+ const rows=es.map(e=>{const p=st.projeler.get(e.projeId);const h=hacimAdet(e);const u=uygunKalip(e);const ad=num(e.adet)||0;
+  return `<tr><td>${esc(p?.kod||"?")}</td><td><b>${esc(e.poz)}</b></td><td>${esc(e.tip)}</td><td>${esc(st.kesitler.get(e.kesitId)?.ad||"")}${e.kesitId?"":'<span class="warn">kesit yok</span>'}</td><td class="n">${fmt(num(e.boy),2)}</td><td class="n">${ad}</td><td class="n">${h?fmt(h*ad,2):'<span class="mut">?</span>'}</td><td class="n">${h?fmt(h*ad*2.5,1):""}</td><td>${esc(fdate(e.istenen))}</td><td>${(x=>!x?'<span class="mut">yok</span>':`<span class="${x.late?"warn":""}">${esc(fdate(x.ready))}</span>`)(PI.get(e.id))}</td><td>${u.length?`<span class="okc">${u.length} kalıp</span>`:'<span class="warn">uygun kalıp yok</span>'}</td><td class="act">${actBtns("elemanlar",e.id)}</td></tr>`}).join("");
+ return head("Eleman listesi","Her satır bir eleman pozudur (aynı poz numarasından birden fazla adet olabilir). Hacim kesit alanı × boydan hesaplanır, ağırlık 2,5 t/m³ kabul edilir. Son sütun, elemanın kesitini ve boyunu dökebilen aktif kalıp sayısını gösterir; planlamada bu kalıplar kullanılacak.",btns)
+ +`<div class="card"><table class="stack"><thead><tr><th>Proje</th><th>Poz</th><th>Tip</th><th>Kesit</th><th class="n">Boy (m)</th><th class="n">Adet</th><th class="n">m³</th><th class="n">Ton</th><th>İstenen</th><th>Plan (hazır)</th><th>Kalıp</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="12" class="empty">${arr("elemanlar").length?"Filtreye uyan eleman yok.":"Henüz eleman yok. Excel'den aktarabilir veya tek tek ekleyebilirsiniz."}</td></tr>`}</tbody>${es.length?`<tfoot><tr><td colspan="5"><b>Toplam (${es.length} poz)</b></td><td class="n"><b>${tot.a}</b></td><td class="n"><b>${fmt(tot.m,2)}</b></td><td class="n"><b>${fmt(tot.m*2.5,1)}</b></td><td colspan="4"></td></tr></tfoot>`:""}</table></div>`;
+}
+function vProjeler(){
+ const ps=arr("projeler").sort((a,b)=>(num(a.oncelik)||3)-(num(b.oncelik)||3)||nat(a.kod,b.kod));
+ const rows=ps.map(p=>{const es=arr("elemanlar").filter(e=>e.projeId===p.id);const a=es.reduce((s,e)=>s+(num(e.adet)||0),0);const m=es.reduce((s,e)=>s+(hacimAdet(e)||0)*(num(e.adet)||0),0);
+  return `<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.musteri)}</td><td>${esc(fdate(p.baslangic))}</td><td>${esc(fdate(p.bitis))}</td><td class="n">${esc(p.oncelik||"3")}</td><td class="n">${es.length}</td><td class="n">${a}</td><td class="n">${fmt(m,1)}</td><td class="act">${actBtns("projeler",p.id)}</td></tr>`}).join("");
+ return head("Projeler","Üretim başlangıç ve bitiş tarihleri hedef tarihlerdir. Planlama motoru (adım 2) gerçekleşebilecek tarihleri kalıp kapasitesine göre hesaplayıp bunlarla karşılaştıracak. Öncelik 1 en önce üretilir.",addBtn("projeler","+ Proje"))
+ +`<div class="card"><table class="stack"><thead><tr><th>Kod</th><th>Proje</th><th>Müşteri</th><th>Başlangıç</th><th>Bitiş</th><th class="n">Öncelik</th><th class="n">Poz</th><th class="n">Adet</th><th class="n">m³</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="10" class="empty">Henüz proje yok.</td></tr>'}</tbody></table></div>`;
+}
+function vKesitler(){
+ const ks=arr("kesitler");const rows=TIPLER.map(t=>{const g=ks.filter(k=>k.tip===t).sort((a,b)=>nat(a.ad,b.ad));
+  return `<tr class="g"><td colspan="6">${esc(t)} <span class="mut" style="font:400 14px Barlow">${g.length} kesit</span> ${readOnly||!db?"":`<button class="btn s" data-a="add" data-c="kesitler" data-tip="${esc(t)}">+ Kesit</button>`}</td></tr>`+g.map(k=>{const kl=arr("kaliplar").filter(x=>(x.kesitler||[]).includes(k.id));const ne=arr("elemanlar").filter(e=>e.kesitId===k.id).length;
+   return `<tr><td><b>${esc(k.ad)}</b></td><td class="n">${k.alan!=null&&k.alan!==""?fmt(num(k.alan),4):'<span class="mut">girilmedi</span>'}</td><td>${kl.length?kl.map(x=>`<span class="chip">${esc(x.kod)}</span>`).join(""):'<span class="warn">kalıp yok</span>'}</td><td class="n">${ne}</td><td>${esc(k.not)}</td><td class="act">${actBtns("kesitler",k.id)}</td></tr>`}).join("")}).join("");
+ return head("Tipler ve kesitler","Eleman tipleri sabittir; her tipin altına istediğiniz kadar kesit ekleyebilirsiniz. Yapısal olmayan özel üretimler için \"Diğer\" tipini kullanın. Kesit alanı girilirse eleman hacmi otomatik hesaplanır.","")
+ +`<div class="card"><table class="stack"><thead><tr><th>Kesit</th><th class="n">Alan (m²)</th><th>Dökülebildiği kalıplar</th><th class="n">Eleman poz</th><th>Not</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function vKaliplar(){
+ const ks=arr("kaliplar").sort((a,b)=>nat(a.kod,b.kod));
+ const rows=ks.map(k=>`<tr><td><b>${esc(k.kod)}</b></td><td>${esc(k.ad)}</td><td>${(k.kesitler||[]).map(id=>kesitAd(id)).filter(Boolean).sort(nat).map(x=>`<span class="chip">${esc(x)}</span>`).join("")||'<span class="warn">kesit seçilmedi</span>'}</td><td class="n">${fmt(num(k.maxBoy),1)}</td><td>${(x=>`${x.adet} eleman${x.yb?" · "+fmt(x.yb,1)+" m yatak":""}`)(kapasite(k))}</td><td>${k.aktif===false?'<span class="mut">Kullanım dışı</span>':'<span class="okc">Kullanımda</span>'}</td><td>${esc(k.not)}</td><td class="act">${actBtns("kaliplar",k.id)}</td></tr>`).join("");
+ return head("Kalıplar","Kalıplar kendinden öngermelidir; her kalıp vardiya başına bir döküm yapar (Takvim sekmesinden değiştirilebilir). Bir kalıp birden fazla kesiti dökebiliyorsa hepsini işaretleyin. En fazla boy girilirse daha uzun elemanlar o kalıba atanmaz.",addBtn("kaliplar","+ Kalıp"))
+ +`<div class="card"><table class="stack"><thead><tr><th>Kod</th><th>Ad</th><th>Dökebildiği kesitler</th><th class="n">Maks. boy (m)</th><th>Döküm kapasitesi</th><th>Durum</th><th>Not</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="empty">Henüz kalıp yok.</td></tr>'}</tbody></table></div>`;
+}
+function vTakvim(){
+ const a=ayar();const dis=readOnly||!db?"disabled":"";const aktif=arr("kaliplar").filter(k=>k.aktif!==false).length;const kap=aktif*a.gunler.length*a.vardiya*a.dokumVardiya;
+ return head("Takvim ve vardiya","Bu ayarlar tüm planlama için geçerlidir. Şu an tek vardiya çalışılıyor; çift vardiyaya geçildiğinde burada değiştirmeniz yeterli.","")
+ +`<div class="card"><div class="sett">
+ <div class="grid2"><div class="f"><label for="s_v">Vardiya sayısı</label><select id="s_v" ${dis}><option value="1" ${a.vardiya==1?"selected":""}>Tek vardiya</option><option value="2" ${a.vardiya==2?"selected":""}>Çift vardiya</option></select></div>
+ <div class="f"><label for="s_d">Kalıp başına vardiyada döküm</label><input id="s_d" inputmode="numeric" value="${esc(a.dokumVardiya)}" ${dis}></div>
+ <div class="f"><label for="s_k">Dökümden sökmeye süre (saat)</label><input id="s_k" inputmode="numeric" value="${esc(a.kurSaat)}" ${dis}><small>Akşam döküm, ertesi sabah sökme için yaklaşık 14 saat.</small></div></div>
+ <div class="f"><label>Çalışma günleri</label>${GUNLER.map((g,i)=>`<label class="ck"><input type="checkbox" name="s_g" value="${i}" ${a.gunler.includes(i)?"checked":""} ${dis}>${g}</label>`).join("")}</div>
+ <div class="f"><label for="s_t">Tatil ve çalışılmayan günler</label><textarea id="s_t" style="min-height:110px" placeholder="01.01.2027 Yılbaşı" ${dis}>${esc(a.tatiller)}</textarea><small>Her satıra bir tarih (gg.aa.yyyy), yanına isteğe bağlı açıklama.</small></div>
+ <div><span class="mut">Haftalık teorik döküm kapasitesi</span><div class="cap">${kap} döküm</div><span class="mut">${aktif} aktif kalıp × ${a.gunler.length} gün × ${a.vardiya} vardiya × ${a.dokumVardiya} döküm</span></div>
+ ${dis?"":'<div><button class="btn p" data-a="saveSet">Ayarları kaydet</button> <span id="serr" class="err"></span></div>'}
+ </div></div>`;
+}
+function kpis(){
+ const es=arr("elemanlar");const m=es.reduce((s,e)=>s+(hacimAdet(e)||0)*(num(e.adet)||0),0);const noK=es.filter(e=>!uygunKalip(e).length).length;
+ $("#kpis").innerHTML=[[arr("projeler").length,"proje"],[es.length,"eleman pozu"],[es.reduce((s,e)=>s+(num(e.adet)||0),0),"toplam adet"],[fmt(m,1),"toplam m³"],[arr("kaliplar").filter(k=>k.aktif!==false).length,"aktif kalıp"],[noK,"kalıpsız poz",noK>0],[[...PI.values()].filter(x=>x.late).length,"geciken poz",[...PI.values()].some(x=>x.late)]].map(([v,l,w])=>`<div class="kpi${w?" w":""}"><b>${v}</b><span>${l}</span></div>`).join("");
+}
+const V={plan:vPlan,gunluk:vGunluk,gantt:vGantt,doluluk:vDoluluk,elemanlar:vElemanlar,projeler:vProjeler,kesitler:vKesitler,kaliplar:vKaliplar,takvim:vTakvim};
+function render(){
+ indexPlan();kpis();
+ for(const a of document.querySelectorAll("#tabs a"))a.classList.toggle("on",a.getAttribute("href")==="#"+ui.tab);
+ const focusQ=document.activeElement?.id==="q";const pos=focusQ?document.activeElement.selectionStart:0;
+ $("#main").innerHTML=(db||st.loaded.size?"":'<div class="ban">Ortak veritabanına bağlanılamadı. Sayfayı claude.ai üzerinde oturum açarak açın; veriler yalnızca orada kaydedilir.</div>')+V[ui.tab]();
+ if(focusQ){const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}
+}
+function route(){const h=location.hash.slice(1);ui.tab=V[h]?h:"plan";render()}
+window.addEventListener("hashchange",route);
+
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;const {a,c,id}=b.dataset;
+ if(a==="add")openForm(c,null,b.dataset.tip?{tip:b.dataset.tip}:ui.tab==="elemanlar"&&ui.fp?{projeId:ui.fp}:null);
+ else if(a==="edit")openForm(c,id);else if(a==="del")askDel(c,id);else if(a==="import")openImport();
+ else if(a==="plan"){ui.pstart=$("#pstart").value;runPlan()}
+ else if(a==="cast")openCast(b.dataset.m,b.dataset.i);
+
+ else if(a==="ertele")ertele(b.dataset.m,b.dataset.i);
+ else if(a==="ersel")erteleMany([...(ui.sel||[])].map(x=>{const i=x.indexOf("|");return [x.slice(0,i),x.slice(i+1)]}));
+ else if(a==="selall"){ui.sel=new Set([...document.querySelectorAll(".selc")].map(x=>x.dataset.sel));render()}
+ else if(a==="xplan")exportPlan();
+ else if(a==="xday")exportDay(ui.gd||today());
+ else if(a==="pday")printDay(ui.gd||today());
+ else if(a==="gd"){const n=+b.dataset.n;ui.gd=n?D.add(ui.gd||today(),n):today();render()}
+ else if(a==="dd"){ui.dd=D.add(ui.dd||today(),+b.dataset.n);render()}
+ else if(a==="pv"){ui.pv=b.dataset.v;try{localStorage.setItem("pv",ui.pv)}catch{}render()}
+ else if(a==="pc"){ui.pc=ui.pc||{};ui.pc[b.dataset.id]=!ui.pc[b.dataset.id];render()}
+ else if(a==="gx"){ui.gx=ui.gx===b.dataset.id?"":b.dataset.id;render()}
+ else if(a==="wk"){const n=+b.dataset.n;ui.w0=n?D.add(ui.w0||st.meta?.baslangic||today(),n):today();render()}
+ else if(a==="saveSet"){const v={vardiya:+$("#s_v").value,dokumVardiya:Math.max(1,parseInt($("#s_d").value)||1),kurSaat:Math.max(1,parseInt($("#s_k").value)||14),gunler:[...document.querySelectorAll("input[name=s_g]:checked")].map(x=>+x.value),tatiller:$("#s_t").value.trim(),guncelleme:Date.now()};
+  b.disabled=true;try{await db.doc("ayarlar/genel").set(v);$("#serr").textContent="";$("#serr").className="okc";$("#serr").textContent="Kaydedildi."}catch(err){writeErr(err,"#serr")}b.disabled=false}
+});
+document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;render()}});
+document.addEventListener("change",e=>{if(e.target.id==="fp"){ui.fp=e.target.value;render()}if(e.target.id==="ft"){ui.ft=e.target.value;render()}if(e.target.id==="pstart")ui.pstart=e.target.value;if(e.target.id==="gd"&&e.target.value){ui.gd=e.target.value;render()}if(e.target.id==="ddi"&&e.target.value){ui.dd=e.target.value;render()}if(e.target.id==="ergun")ui.ergun=e.target.value;if(e.target.dataset?.sel){ui.sel=ui.sel||new Set();e.target.checked?ui.sel.add(e.target.dataset.sel):ui.sel.delete(e.target.dataset.sel);render()}if(e.target.dataset?.dk)toggleDk(e.target.dataset.m,e.target.dataset.i,e.target.checked);});
+
+route();
+(async()=>{
+ const timer=setTimeout(()=>{$("#dot").className="dot err";$("#syncTxt").textContent="Veritabanına henüz ulaşılamadı; gösterilen veriler güncel olmayabilir."},10000);
+ try{db=await window.claude?.use("db")}catch{db=null}
+ try{const u=await window.claude?.use("user");const w=u?.can?await u.can("data.write"):null;if(w===false)readOnly=true}catch{}
+ if(!db){clearTimeout(timer);$("#dot").className="dot err";$("#syncTxt").textContent="Ortak veritabanı bu görünümde kullanılamıyor.";render();return}
+ const done=snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);$("#dot").className="dot on";$("#syncTxt").textContent=readOnly?"Canlı (yalnızca görüntüleme)":"Canlı: değişiklikler herkese anında yansır"}};
+ const fail=err=>{clearTimeout(timer);$("#dot").className="dot err";$("#syncTxt").textContent="Bağlantı kesildi. Sayfayı yeniden açın."};
+ for(const c of COLS)db.collection(c).onSnapshot(snap=>{st[c]=new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}]));st.loaded.add(c);done(snap);if($("#ov").hidden)render();else kpis()},fail);
+ db.collection("plankalip").onSnapshot(snap=>{st.plan=new Map(snap.docs.map(d=>[d.id,d.data().items||[]]));done(snap);if($("#ov").hidden&&!document.querySelector("#prun:disabled"))render();else kpis()},fail);
+ db.doc("plan/meta").onSnapshot(s=>{st.meta=s.exists?s.data():null;if(st.meta&&!ui.pstart)ui.pstart=st.meta.baslangic;done(s);if($("#ov").hidden&&!document.querySelector("#prun:disabled"))render()},fail);
+ db.doc("ayarlar/genel").onSnapshot(s=>{st.ayar=s.exists?s.data():null;st.loaded.add("ayar");done(s);if($("#ov").hidden&&ui.tab!=="takvim")render();else if($("#ov").hidden&&!document.activeElement?.closest?.(".sett"))render()},fail);
+ render();
+})();
+}
+</script>
+</body>
+</html>
