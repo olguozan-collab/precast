@@ -1,3 +1,19 @@
 # Precast üretim planlama
 
-Precast beton eleman üretimi için planlama uygulaması.
+Precast beton eleman üretimi için planlama uygulaması (Faz 1: üretim planlama). Tek dosyalık bir web sayfasıdır: `index.html`.
+
+## Neler var
+
+- **Ana veriler:** eleman tipleri ve kesitler, kalıplar (dökebildiği kesitler, maksimum boy, bir dökümdeki eleman sayısı, yatak boyu), projeler, eleman listesi (Excel'den yapıştırarak aktarma).
+- **Takvim ve vardiya:** tek/çift vardiya, çalışma günleri, tatiller, döküm–söküm süresi.
+- **Planlama motoru:** elemanları proje önceliği ve istenen tarihe göre uygun kalıplara en erken boş güne yerleştirir; aynı kesiti döken kalıbı tercih eder; döküldü işaretli elemanlar yeniden planlamada yerinde kalır.
+- **Üretim planı:** kalıp bazlı ve proje bazlı iki haftalık görünüm, proje başlangıç/bitiş karşılaştırması, eleman bazında plan.
+- **Öteleme:** bir döküm ileri alınınca o kalıptaki (veya tüm plandaki) sonraki dökümler de kayar; geri alınınca araya girer. Günlük döküm ekranından birden fazla kalıp birlikte, istenen iş günü kadar ertelenebilir.
+- **Günlük döküm listesi:** döküldü işaretleme, sabah sökülecekler, Excel ve yazdırma çıktısı.
+- **Gantt** ve **kalıp doluluğu** ekranları, planın Excel'e aktarılması.
+
+## Çalışma ortamı
+
+Sayfa bir Claude Artifact olarak çalışır ve verileri Artifact'ın ortak veritabanında tutar (`window.claude.use("db")`). Koleksiyonlar: `kesitler`, `kaliplar`, `projeler`, `elemanlar`, `ayarlar/genel`, `plankalip/{kalıp}`, `plan/meta`. Bu ortamın dışında açılırsa veriye bağlanamaz ve bunu ekranda belirtir.
+
+Excel çıktısı için SheetJS (cdnjs) gerektiğinde yüklenir.
