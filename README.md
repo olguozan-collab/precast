@@ -11,9 +11,13 @@ Precast beton eleman üretimi için planlama uygulaması (Faz 1: üretim planlam
 - **Öteleme:** bir döküm ileri alınınca o kalıptaki (veya tüm plandaki) sonraki dökümler de kayar; geri alınınca araya girer. Günlük döküm ekranından birden fazla kalıp birlikte, istenen iş günü kadar ertelenebilir.
 - **Günlük döküm listesi:** döküldü işaretleme, sabah sökülecekler, Excel ve yazdırma çıktısı.
 - **Gantt** ve **kalıp doluluğu** ekranları, planın Excel'e aktarılması.
+- **Kalıp tadilatı:** kalıba tarih ve süreyle tadilat girilir; o günlerde döküm planlanmaz, tadilat sonrası kesit/boy/kapasite değişiyorsa motor o tarihten sonra yeni değerleri kullanır. Mevcut plandaki dökümler tadilat sonrasına kaydırılabilir.
+- **Üretim sırası:** elemanlara sıra numarası verilir; motor proje önceliğinden sonra bu sıraya göre döker.
+- **Teklif metrajı:** proje başına tip bazında teklif m³/adet girilir; eleman listesi bu miktarları aşamaz (elle ekleme ve Excel aktarma engellenir).
+- **Toplu eleman girişi:** Excel'den yapıştırma veya dosya ile aktarma, indirilebilir şablon; projede aynı poz varsa güncellenir.
 
 ## Çalışma ortamı
 
-Sayfa bir Claude Artifact olarak çalışır ve verileri Artifact'ın ortak veritabanında tutar (`window.claude.use("db")`). Koleksiyonlar: `kesitler`, `kaliplar`, `projeler`, `elemanlar`, `ayarlar/genel`, `plankalip/{kalıp}`, `plan/meta`. Bu ortamın dışında açılırsa veriye bağlanamaz ve bunu ekranda belirtir.
+Sayfa bir Claude Artifact olarak çalışır ve verileri Artifact'ın ortak veritabanında tutar (`window.claude.use("db")`). Koleksiyonlar: `kesitler`, `kaliplar`, `tadilatlar`, `projeler` (teklif metrajı dahil), `elemanlar`, `ayarlar/genel`, `plankalip/{kalıp}`, `plan/meta`. Bu ortamın dışında açılırsa veriye bağlanamaz ve bunu ekranda belirtir.
 
 Excel çıktısı için SheetJS (cdnjs) gerektiğinde yüklenir.
