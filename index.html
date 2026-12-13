@@ -85,6 +85,7 @@ td.act{white-space:nowrap;text-align:right}
 .gt td.tad{background:repeating-linear-gradient(45deg,#fff1e6 0 8px,#ffe3cc 8px 16px)}.tadl{display:block;font-size:11px;font-weight:700;color:#b34700;text-transform:uppercase;letter-spacing:.04em}
 .tdl{font-size:13px;margin:3px 0;line-height:1.35}.tdl b{font-weight:600}.tdl .now{color:#b34700;font-weight:700}
 .lnk{background:none;border:0;padding:0;color:var(--acd,#b34700);text-decoration:underline;cursor:pointer;font:inherit}.mchk{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;max-height:200px;overflow:auto}.mchk .ck{display:inline-flex;margin:2px 12px 2px 0}.tki{width:90px;text-align:right}
+.gb.gtad{background:repeating-linear-gradient(45deg,#ff9a4d 0 6px,#ffd2ad 6px 12px);border:1px solid #d9660f}.gr.gsec{border-top:2px solid var(--ln)}
 .wk{display:flex;gap:8px;align-items:center;padding:10px 20px;flex-wrap:wrap}.wk b{font-size:15px}
 .gwrap{overflow-x:auto}.gr{display:grid;grid-template-columns:170px minmax(600px,1fr);border-bottom:1px solid var(--ln);min-height:34px}.gr.sub{min-height:26px;font-size:13px}.gr.sub .gl{padding-left:28px}
 .gl{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--soft);border:0;border-right:1px solid var(--ln);font:inherit;color:var(--ink);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.gl{cursor:default}
@@ -496,8 +497,10 @@ function vGantt(){
   let h=`<div class="gr"><button class="gl" data-a="gx" data-id="${esc(p.id)}" aria-expanded="${open}">${open?"▾":"▸"} <b>${esc(p.kod)}</b> <span class="mut">${x.late?x.late+" geç":""}</span></button><div class="gt2">${tl}${p.baslangic&&p.bitis?bar(p.baslangic,p.bitis,col,"tgt","Hedef "+fdate(p.baslangic)+" – "+fdate(p.bitis)):""}${bar(x.first,x.ready,col,"pl",`${p.kod}: ${fdate(x.first)} – ${fdate(x.ready)}`)}</div></div>`;
   if(open)h+=arr("elemanlar").filter(e=>e.projeId===p.id&&PI.get(e.id)).sort((u,v)=>PI.get(u.id).first.localeCompare(PI.get(v.id).first)||nat(u.poz,v.poz)).map(e=>{const y=PI.get(e.id);return `<div class="gr sub"><div class="gl">${esc(e.poz)} <span class="mut">${y.n} ad.</span></div><div class="gt2">${tl}${bar(y.first,y.ready,col,"pl"+(y.late?" late":""),`${e.poz}: ${fdate(y.first)} – ${fdate(y.ready)}${e.istenen?" · istenen "+fdate(e.istenen):""}`)}${e.istenen?`<div class="gist" style="left:${X(e.istenen)}%" title="İstenen ${esc(fdate(e.istenen))}"></div>`:""}</div></div>`}).join("");
   return h}).join("");
- return head("Gantt şeması","Her proje için planlanan üretim aralığı (dolu çubuk) ve hedef aralık (açık çubuk) gösterilir. Projeye tıklayınca pozları açılır; kırmızı çubuklar istenen tarihten sonra hazır olan pozlardır, siyah çizgi istenen tarihtir.","")
- +`<div class="card gwrap"><div class="gr gh"><div class="gl"></div><div class="gt2 gax">${ticks.join("")}</div></div>${rows}</div>`;
+ const tads=arr("tadilatlar").filter(t=>t.bas&&t.bit&&t.bit>=a&&t.bas<=b&&st.kaliplar.get(t.kalipId)).sort((u,v)=>u.bas.localeCompare(v.bas));
+ const tRows=tads.length?`<div class="gr gsec"><div class="gl"><b>Kalıp tadilatları</b></div><div class="gt2">${tl}</div></div>`+tads.map(t=>`<div class="gr sub"><div class="gl">${esc(st.kaliplar.get(t.kalipId).kod)} <span class="mut">${esc(t.aciklama||"")}</span></div><div class="gt2">${tl}<div class="gb gtad" style="left:${X(t.bas)}%;width:${Math.max(.6,X(D.add(t.bit,1))-X(t.bas))}%" title="${esc(st.kaliplar.get(t.kalipId).kod+" tadilat: "+fdate(t.bas)+" – "+fdate(t.bit)+(t.aciklama?" · "+t.aciklama:""))}"></div></div></div>`).join(""):"";
+ return head("Gantt şeması","Her proje için planlanan üretim aralığı (dolu çubuk) ve hedef aralık (açık çubuk) gösterilir. Projeye tıklayınca pozları açılır; kırmızı çubuklar istenen tarihten sonra hazır olan pozlardır, siyah çizgi istenen tarihtir. En altta turuncu taralı çubuklar kalıp tadilatlarıdır.","")
+ +`<div class="card gwrap"><div class="gr gh"><div class="gl"></div><div class="gt2 gax">${ticks.join("")}</div></div>${rows}${tRows}</div>`;
 }
 function vDoluluk(){
  const c=cal();let d0=ui.dd||today();d0=D.add(d0,-D.dow(d0));const days=[...Array(28)].map((_,i)=>D.add(d0,i));const wd=days.filter(c.isW);
