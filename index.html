@@ -87,6 +87,7 @@ td.act{white-space:nowrap;text-align:right}
 .lnk{background:none;border:0;padding:0;color:var(--acd,#b34700);text-decoration:underline;cursor:pointer;font:inherit}.mchk{border:1px solid var(--ln);border-radius:6px;padding:8px 10px;max-height:200px;overflow:auto}.mchk .ck{display:inline-flex;margin:2px 12px 2px 0}.tki{width:90px;text-align:right}
 .gb.gtad{background:repeating-linear-gradient(45deg,#ff9a4d 0 6px,#ffd2ad 6px 12px);border:1px solid #d9660f}.gr.gsec{border-top:2px solid var(--ln)}
 .gt td.tad.yap{background:repeating-linear-gradient(45deg,#eef1f3 0 8px,#dde3e7 8px 16px)}.gt td.tad.yap .tadl{color:#4b5a65}.yapb{color:#4b5a65;font-weight:700}.gb.gyap{background:repeating-linear-gradient(45deg,#9aa6ae 0 6px,#d7dde1 6px 12px);border:1px solid #6d7b85}.gdev{position:absolute;top:3px;bottom:3px;width:3px;background:#2f9e44;border-radius:2px}
+.akr{display:flex!important;align-items:center;gap:6px;margin:3px 0}.akm{width:64px;min-height:32px;padding:2px 6px;text-align:right}
 .wk{display:flex;gap:8px;align-items:center;padding:10px 20px;flex-wrap:wrap}.wk b{font-size:15px}
 .gwrap{overflow-x:auto}.gr{display:grid;grid-template-columns:170px minmax(600px,1fr);border-bottom:1px solid var(--ln);min-height:34px}.gr.sub{min-height:26px;font-size:13px}.gr.sub .gl{padding-left:28px}
 .gl{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--soft);border:0;border-right:1px solid var(--ln);font:inherit;color:var(--ink);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.gl{cursor:default}
@@ -121,7 +122,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;padding:10px 0;mi
   </div>
   <div class="kpis" id="kpis"></div>
   <nav class="tabs" id="tabs">
-    <a href="#plan">Üretim planı</a><a href="#gunluk">Günlük döküm</a><a href="#gantt">Gantt</a><a href="#doluluk">Doluluk</a><a href="#elemanlar">Eleman listesi</a><a href="#projeler">Projeler</a><a href="#kesitler">Tipler ve kesitler</a><a href="#kaliplar">Kalıplar</a><a href="#takvim">Takvim ve vardiya</a>
+    <a href="#plan">Üretim planı</a><a href="#gunluk">Günlük döküm</a><a href="#gantt">Gantt</a><a href="#doluluk">Doluluk</a><a href="#elemanlar">Eleman listesi</a><a href="#projeler">Projeler</a><a href="#kesitler">Tipler ve kesitler</a><a href="#kaliplar">Kalıplar</a><a href="#aksesuar">Aksesuarlar</a><a href="#takvim">Takvim ve vardiya</a>
   </nav>
 </div></header>
 <main id="main"><div class="empty">Yükleniyor…</div></main>
@@ -131,8 +132,8 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;padding:10px 0;mi
 {
 const TIPLER=["Kolon","Düz Kiriş","T Kiriş","L Kiriş","TT Plak","Aşık Kirişi","Oluk Kirişi","Çatı Makası","Düz Cephe","Nervürlü Cephe","Kren Kirişi","Diğer"];
 const GUNLER=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
-const COLS=["kesitler","kaliplar","projeler","elemanlar","tadilatlar"];
-const st={kesitler:new Map(),kaliplar:new Map(),projeler:new Map(),elemanlar:new Map(),tadilatlar:new Map(),ayar:null,plan:new Map(),meta:null,loaded:new Set()};
+const COLS=["kesitler","kaliplar","projeler","elemanlar","tadilatlar","aksesuarlar"];
+const st={kesitler:new Map(),kaliplar:new Map(),projeler:new Map(),elemanlar:new Map(),tadilatlar:new Map(),aksesuarlar:new Map(),ayar:null,plan:new Map(),meta:null,loaded:new Set()};
 const ui={tab:"plan",q:"",fp:"",ft:"",w0:"",pstart:"",gd:"",dd:"",gx:"",pv:(()=>{try{return localStorage.getItem("pv")||"kalip"}catch{return "kalip"}})(),pc:{}};
 let db=null,readOnly=false;
 const $=s=>document.querySelector(s);
@@ -196,7 +197,7 @@ async function runPlan(){
   pcs.sort((a,b)=>pr(a.e.projeId)-pr(b.e.projeId)||sr(a.e)-sr(b.e)||(a.e.istenen||"9999").localeCompare(b.e.istenen||"9999")||(st.projeler.get(a.e.projeId)?.baslangic||"").localeCompare(st.projeler.get(b.e.projeId)?.baslangic||"")||nat(a.e.poz,b.e.poz)||a.n-b.n);
   let none=0;const ptr=new Map();
   for(const pc of pcs){const ks=uygunKalip(pc.e);if(!ks.length){none++;continue}
-   const pb=st.projeler.get(pc.e.projeId)?.baslangic;const early=pb&&pb>start?pb:start;let best=null;
+   const pb=st.projeler.get(pc.e.projeId)?.baslangic;let early=pb&&pb>start?pb:start;const ag=aksHazir(pc.e);if(ag>early)early=ag;let best=null;
    for(const k of ks){const pk=k.id+"|"+pc.e.kesitId+"|"+(num(pc.e.boy)||0)+"|"+early;let d=ptr.get(pk)||early;let i=0,s=-1;
     while(i++<4000){s=slotAt(k.id,d,slots(k.id,d),pc.e,c);if(s>=0)break;if(hicUymaz(k.id,d,pc.e))break;d=D.add(d,1)}
     ptr.set(pk,d);if(s<0)continue;
@@ -239,7 +240,7 @@ async function moveCast2(m,it,nm,nd,pin,dk,scope,msgSel,quiet){
   const keep=all.filter(x=>!mset.has(x.id));const SL=new Map();const sl=d=>{let v=SL.get(d);if(!v)SL.set(d,v=[]);return v};
   for(const x of keep)addSlot(sl(x.d),x.s||0,st.elemanlar.get(x.e));
   const items=[...keep];
-  if(X===nm){const e=st.elemanlar.get(it.e);const sI=slotAt(X,nd,sl(nd),e,c);if(sI<0){say(tadilatta(X,nd)?(tadilatta(X,nd).yapim?"Kalıp o tarihte henüz devreye girmiyor.":"Kalıp o gün tadilatta."):!fitsK(kalipAt(kal,nd),e)?"Kalıp o gün bu elemanı dökemiyor (kesit veya boy uymuyor).":"Bu kalıbın o günkü kapasitesi dolu ya da o gün farklı bir kesit dökülüyor.");return}
+  if(X===nm){const e=st.elemanlar.get(it.e);const ah=aksHazir(e);if(ah>nd){say(`Gerekli aksesuar ${fdate(ah)} tarihinde geliyor; eleman bu tarihten önce dökülemez.`);return}const sI=slotAt(X,nd,sl(nd),e,c);if(sI<0){say(tadilatta(X,nd)?(tadilatta(X,nd).yapim?"Kalıp o tarihte henüz devreye girmiyor.":"Kalıp o gün tadilatta."):!fitsK(kalipAt(kal,nd),e)?"Kalıp o gün bu elemanı dökemiyor (kesit veya boy uymuyor).":"Bu kalıbın o günkü kapasitesi dolu ya da o gün farklı bir kesit dökülüyor.");return}
    addSlot(sl(nd),sI,e);items.push({id:it.id,e:it.e,n:it.n,d:nd,s:sI,pin:false,dk})}
   let prev="";for(const x of mov.sort((a,b)=>a.d.localeCompare(b.d)||(a.s||0)-(b.s||0))){const e=st.elemanlar.get(x.e);let d=fw?addW(c,x.d,k):x.d,sI=-1,i=0;if(bw&&prev>d)d=prev;
    while(i++<2000){sI=slotAt(X,d,sl(d),e,c);if(sI>=0)break;if(hicUymaz(X,d,e))break;d=D.add(d,1)}
@@ -259,6 +260,36 @@ async function erteleMany(list){if(moveCast.busy)return;const c=cal();const k=er
  if(!first.size){toast("Ertelenecek eleman seçilmedi.");return}
  moveCast.busy=true;let sh=0,lt=0;try{for(const [m,it] of first){const r=await moveCast2(m,it,m,addW(c,it.d,k),false,false,"kalip","#dmsg",true);if(!r)return;sh+=r.shifted+1;lt+=r.late}}finally{moveCast.busy=false}
  ui.sel=new Set();toast(`${first.size} kalıpta ${sh} döküm ${k} iş günü ötelendi.${lt?` ${lt} eleman istenen tarihi aşıyor.`:""}`);render()}
+
+/* ---------- aksesuarlar ---------- */
+/* elemanın gerekli tüm aksesuarlarının hazır olacağı en erken tarih ("" = hazır) */
+function aksHazir(e){let d="";for(const x of e.aks||[]){const a=st.aksesuarlar.get(x.id);if(a?.gelis&&a.gelis>d)d=a.gelis}return d>today()?cal().next(d):""}
+function aksMetin(e){return (e.aks||[]).map(x=>{const a=st.aksesuarlar.get(x.id);return a?`${a.ad} ×${fmt(num(x.m)||1,num(x.m)%1?1:0)}`:""}).filter(Boolean).join(", ")}
+function aksIhtiyac(items){const m=new Map();for(const it of items){const e=st.elemanlar.get(it.e);if(!e)continue;for(const x of e.aks||[]){const a=st.aksesuarlar.get(x.id);if(!a)continue;m.set(a.id,(m.get(a.id)||0)+(num(x.m)||1))}}return m}
+function vAksesuar(){
+ const as=arr("aksesuarlar").sort((a,b)=>nat(a.ad,b.ad));const td=today();const its=planItems();const dis=readOnly||!db;
+ const rows=as.map(a=>{const es=arr("elemanlar").filter(e=>(e.aks||[]).some(x=>x.id===a.id));let top=0,kalan=0,ilk="";const need=new Map(es.map(e=>[e.id,num(e.aks.find(x=>x.id===a.id).m)||1]));
+  for(const e of es)top+=need.get(e.id)*(num(e.adet)||0);for(const it of its){const q=need.get(it.e);if(q&&!it.dk){kalan+=q;if(!ilk||it.d<ilk)ilk=it.d}}
+  const bek=a.gelis&&a.gelis>td;const gec=bek&&ilk&&false;
+  return `<tr><td><b>${esc(a.ad)}</b></td><td>${esc(a.birim||"")}</td><td>${bek?`<span class="warn">Bekleniyor</span> · ${esc(fdate(a.gelis))}`:'<span class="okc">Hazır</span>'}</td><td class="n">${es.length}</td><td class="n">${fmt(top,top%1?1:0)}</td><td class="n">${fmt(kalan,kalan%1?1:0)}</td><td>${esc(fdate(ilk))}</td><td>${esc(a.not)}</td><td class="act">${actBtns("aksesuarlar",a.id)}</td></tr>`}).join("");
+ const ps=arr("projeler").sort((a,b)=>nat(a.kod,b.kod));
+ const tool=dis||!as.length?"":`<div class="card" style="margin-top:16px"><div class="pmeta"><b style="color:var(--ink)">Toplu atama</b> · Seçilen tipteki (ve isterseniz kesit/projedeki) tüm elemanlara aksesuar ekler, miktarı günceller ya da kaldırır.</div><div class="pctl">
+ <div class="f"><label for="ta_a">Aksesuar</label><select id="ta_a">${as.map(a=>`<option value="${esc(a.id)}">${esc(a.ad)}</option>`).join("")}</select></div>
+ <div class="f"><label for="ta_t">Eleman tipi</label><select id="ta_t">${TIPLER.map(t=>`<option>${esc(t)}</option>`).join("")}</select></div>
+ <div class="f"><label for="ta_k">Kesit</label><select id="ta_k"><option value="">Tüm kesitler</option>${arr("kesitler").sort((a,b)=>nat(a.tip,b.tip)||nat(a.ad,b.ad)).map(k=>`<option value="${esc(k.id)}">${esc(k.tip+" "+k.ad)}</option>`).join("")}</select></div>
+ <div class="f"><label for="ta_p">Proje</label><select id="ta_p"><option value="">Tüm projeler</option>${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.kod)}</option>`).join("")}</select></div>
+ <div class="f" style="flex-basis:120px"><label for="ta_m">Adet başına</label><input id="ta_m" inputmode="decimal" value="1"></div>
+ <button class="btn p" data-a="aksata">Ekle / güncelle</button><button class="btn d" data-a="akssil">Kaldır</button><span id="tamsg" class="mut"></span></div></div>`;
+ return head("Aksesuarlar","Elemanın üretimi için gereken parçalar (ör. cephe kanalı, tij, ankraj, kaldırma halkası). Her elemana gerekli aksesuarlar ve adet başına miktarı girilir; toplu atama ile bir tipteki tüm elemanlara tek seferde eklenebilir. Beklenen geliş tarihi girilen aksesuarı kullanan elemanlar bu tarihten önce planlanmaz. Günlük döküm listesinde o günün aksesuar ihtiyacı görünür.",addBtn("aksesuarlar","+ Aksesuar"))
+ +`<div class="card"><table class="stack"><thead><tr><th>Aksesuar</th><th>Birim</th><th>Durum</th><th class="n">Eleman poz</th><th class="n">Toplam ihtiyaç</th><th class="n">Dökülecekler için</th><th>İlk gerektiği gün</th><th>Not</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="9" class="empty">Henüz aksesuar yok.</td></tr>'}</tbody></table></div>${tool}`;
+}
+async function aksTopluAta(sil){
+ const aid=$("#ta_a").value,tip=$("#ta_t").value,kid=$("#ta_k").value,pid=$("#ta_p").value,m=num($("#ta_m").value)||1;
+ const es=arr("elemanlar").filter(e=>e.tip===tip&&(!kid||e.kesitId===kid)&&(!pid||e.projeId===pid));
+ const ch=es.filter(e=>sil?(e.aks||[]).some(x=>x.id===aid):true);if(!ch.length){$("#tamsg").textContent="Uyan eleman yok.";return}
+ try{let i=0;for(const e of ch){const {id,...d}=e;const aks=(e.aks||[]).filter(x=>x.id!==aid);if(!sil)aks.push({id:aid,m});await db.collection("elemanlar").doc(id).set({...d,aks,guncelleme:Date.now()});i++;$("#tamsg").textContent=`${i} / ${ch.length}`}
+  toast(`${ch.length} eleman pozu ${sil?"güncellendi (aksesuar kaldırıldı)":"güncellendi"}.`)}catch(e){writeErr(e,"#tamsg")}
+}
 
 /* ---------- teklif metrajı ---------- */
 /* liste: projedeki elemanlar; degis: [{id(varsa), tip, adet, hacim, boy, kesitId}] ile değiştirilmiş/eklenmiş hali */
@@ -331,11 +362,14 @@ const S={
  kesitler:{ad:"Kesit",f:[{k:"tip",l:"Eleman tipi",t:"sel",o:()=>TIPLER.map(x=>[x,x]),req:1},{k:"ad",l:"Kesit adı",ph:"ör. 50x50 veya 45+5",req:1},{k:"alan",l:"Kesit alanı (m²)",t:"num",h:"Hacim hesabı için. Boşsa elemanda hacim elle girilir."},{k:"not",l:"Not"}]},
  kaliplar:{ad:"Kalıp",f:[{k:"kod",l:"Kalıp kodu",ph:"ör. K-01",req:1},{k:"ad",l:"Kalıp adı",ph:"ör. Kolon kalıbı 1"},{k:"maxBoy",l:"En fazla eleman boyu (m)",t:"num"},{k:"adetDokum",l:"Bir dökümde en fazla eleman",t:"num",d:1,h:"Uzun yataklarda aynı anda birden fazla eleman dökülüyorsa (ör. aşık)."},{k:"yatakBoyu",l:"Yatak / kalıp boyu (m)",t:"num",h:"Girilirse bir dökümdeki elemanların boy toplamı bunu geçemez."},{k:"devreye",l:"Devreye giriş tarihi",t:"date",h:"Yeni sipariş edilen / yapımı süren kalıp için. Bu tarihten önce planlamada kullanılmaz; boşsa kalıp hemen kullanılabilir."},{k:"aktif",l:"Kullanımda",t:"chk",d:true},{k:"kesitler",l:"Dökebildiği kesitler",t:"multi"},{k:"not",l:"Not"}]},
  projeler:{ad:"Proje",f:[{k:"kod",l:"Proje kodu",ph:"ör. P-2026-14",req:1},{k:"ad",l:"Proje adı",req:1},{k:"musteri",l:"Müşteri"},{k:"baslangic",l:"Üretim başlangıcı (hedef)",t:"date"},{k:"bitis",l:"Üretim bitişi (hedef)",t:"date"},{k:"oncelik",l:"Öncelik",t:"sel",o:()=>[["1","1 (en yüksek)"],["2","2"],["3","3"],["4","4"],["5","5"]],d:"3"},{k:"not",l:"Not"}]},
- elemanlar:{ad:"Eleman",f:[{k:"projeId",l:"Proje",t:"sel",o:()=>arr("projeler").sort((a,b)=>nat(a.kod,b.kod)).map(p=>[p.id,`${p.kod} ${p.ad}`]),req:1},{k:"poz",l:"Poz / eleman no",ph:"ör. K-12",req:1},{k:"tip",l:"Eleman tipi",t:"sel",o:()=>TIPLER.map(x=>[x,x]),req:1},{k:"kesitId",l:"Kesit",t:"sel",o:v=>arr("kesitler").filter(k=>k.tip===v.tip).sort((a,b)=>nat(a.ad,b.ad)).map(k=>[k.id,k.ad])},{k:"boy",l:"Boy (m)",t:"num"},{k:"adet",l:"Adet",t:"num",d:1,req:1},{k:"hacim",l:"Hacim (m³ / adet)",t:"num",h:"Boşsa kesit alanı × boy ile hesaplanır."},{k:"istenen",l:"İstenen tarih",t:"date",h:"Sevk veya montaj için elemanın hazır olması gereken gün."},{k:"sira",l:"Üretim sırası",t:"num",h:"Aynı projede küçük sayı önce dökülür (ör. kolonlar 1, kirişler 2). Boşsa istenen tarihe göre sıralanır."},{k:"not",l:"Not"}]}
+ elemanlar:{ad:"Eleman",f:[{k:"projeId",l:"Proje",t:"sel",o:()=>arr("projeler").sort((a,b)=>nat(a.kod,b.kod)).map(p=>[p.id,`${p.kod} ${p.ad}`]),req:1},{k:"poz",l:"Poz / eleman no",ph:"ör. K-12",req:1},{k:"tip",l:"Eleman tipi",t:"sel",o:()=>TIPLER.map(x=>[x,x]),req:1},{k:"kesitId",l:"Kesit",t:"sel",o:v=>arr("kesitler").filter(k=>k.tip===v.tip).sort((a,b)=>nat(a.ad,b.ad)).map(k=>[k.id,k.ad])},{k:"boy",l:"Boy (m)",t:"num"},{k:"adet",l:"Adet",t:"num",d:1,req:1},{k:"hacim",l:"Hacim (m³ / adet)",t:"num",h:"Boşsa kesit alanı × boy ile hesaplanır."},{k:"istenen",l:"İstenen tarih",t:"date",h:"Sevk veya montaj için elemanın hazır olması gereken gün."},{k:"sira",l:"Üretim sırası",t:"num",h:"Aynı projede küçük sayı önce dökülür (ör. kolonlar 1, kirişler 2). Boşsa istenen tarihe göre sıralanır."},{k:"aks",l:"Gerekli aksesuarlar (adet başına miktar)",t:"aks"},{k:"not",l:"Not"}]},
+ aksesuarlar:{ad:"Aksesuar",f:[{k:"ad",l:"Aksesuar adı",ph:"ör. Cephe kanalı, Tij M24",req:1},{k:"birim",l:"Birim",ph:"adet, m, kg",d:"adet"},{k:"gelis",l:"Beklenen geliş tarihi",t:"date",h:"Aksesuar henüz gelmediyse girin. Bu aksesuarı kullanan elemanlar bu tarihten önce planlanmaz. Boşsa hazır kabul edilir."},{k:"not",l:"Not"}]}
 };
 function fieldHTML(f,v){
  const val=v[f.k]??"";const id="f_"+f.k;
  if(f.t==="chk")return `<label class="ck"><input type="checkbox" id="${id}" ${val!==false?"checked":""}> ${esc(f.l)}</label>`;
+ if(f.t==="aks"){const cur=new Map((v[f.k]||[]).map(x=>[x.id,x.m]));const as=arr("aksesuarlar").sort((a,b)=>nat(a.ad,b.ad));
+  return `<div class="f"><label>${esc(f.l)}</label><div class="multi">${as.map(a=>`<label class="ck akr"><input type="checkbox" name="${id}" value="${esc(a.id)}" ${cur.has(a.id)?"checked":""}>${esc(a.ad)} <input class="akm" data-ak="${esc(a.id)}" inputmode="decimal" value="${esc(cur.get(a.id)??1)}" aria-label="${esc(a.ad)} miktarı"> <span class="mut">${esc(a.birim||"")}</span></label>`).join("")||'<span class="mut">Önce “Aksesuarlar” sekmesinden aksesuar ekleyin.</span>'}</div></div>`}
  if(f.t==="multi"){const sel=new Set(v[f.k]||[]);const g=TIPLER.map(t=>{const ks=arr("kesitler").filter(k=>k.tip===t).sort((a,b)=>nat(a.ad,b.ad));return ks.length?`<h4>${esc(t)}</h4>`+ks.map(k=>`<label class="ck"><input type="checkbox" name="${id}" value="${esc(k.id)}" ${sel.has(k.id)?"checked":""}>${esc(k.ad)}</label>`).join(""):""}).join("");
   return `<div class="f"><label>${esc(f.l)}</label><div class="multi">${g||'<span class="mut">Önce "Tipler ve kesitler" sekmesinden kesit ekleyin.</span>'}</div></div>`}
  let inp;
@@ -343,7 +377,7 @@ function fieldHTML(f,v){
  else inp=`<input id="${id}" type="${f.t==="num"?"text":f.t==="date"?"date":"text"}" ${f.t==="num"?'inputmode="decimal"':""} value="${esc(val)}" placeholder="${esc(f.ph||"")}">`;
  return `<div class="f"><label for="${id}">${esc(f.l)}${f.req?" *":""}</label>${inp}${f.h?`<small>${esc(f.h)}</small>`:""}</div>`;
 }
-function readForm(c){const o={};for(const f of S[c].f){if(f.t==="chk")o[f.k]=$("#f_"+f.k).checked;else if(f.t==="multi")o[f.k]=[...document.querySelectorAll(`input[name=f_${f.k}]:checked`)].map(x=>x.value);else{const r=$("#f_"+f.k).value.trim();o[f.k]=f.t==="num"?num(r):r}}return o}
+function readForm(c){const o={};for(const f of S[c].f){if(f.t==="chk")o[f.k]=$("#f_"+f.k).checked;else if(f.t==="multi")o[f.k]=[...document.querySelectorAll(`input[name=f_${f.k}]:checked`)].map(x=>x.value);else if(f.t==="aks")o[f.k]=[...document.querySelectorAll(`input[name=f_${f.k}]:checked`)].map(x=>({id:x.value,m:num(document.querySelector(`.akm[data-ak="${x.value}"]`)?.value)||1}));else{const r=$("#f_"+f.k).value.trim();o[f.k]=f.t==="num"?num(r):r}}return o}
 
 function modal(title,body,btns){$("#mt").textContent=title;$("#mb").innerHTML=body;$("#mf").innerHTML="";for(const [l,cls,fn] of btns){const b=document.createElement("button");b.className="btn "+cls;b.textContent=l;b.onclick=fn;$("#mf").append(b)}$("#ov").hidden=false;setTimeout(()=>$("#mb").querySelector("input,select,textarea")?.focus(),30)}
 const close=()=>{$("#ov").hidden=true;render()};
@@ -353,7 +387,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#ov").hidden)cl
 function openForm(c,id,preset){
  if(!db||readOnly)return;
  const cur=id?{...st[c].get(id)}:{...Object.fromEntries(S[c].f.filter(f=>f.d!=null).map(f=>[f.k,f.d])),...(preset||{})};
- const draw=v=>`<div class="grid2">${S[c].f.filter(f=>f.t!=="multi"&&f.k!=="not").map(f=>fieldHTML(f,v)).join("")}</div>${S[c].f.filter(f=>f.t==="multi"||f.k==="not").map(f=>fieldHTML(f,v)).join("")}<div class="err" id="ferr"></div>`;
+ const draw=v=>`<div class="grid2">${S[c].f.filter(f=>f.t!=="multi"&&f.t!=="aks"&&f.k!=="not").map(f=>fieldHTML(f,v)).join("")}</div>${S[c].f.filter(f=>f.t==="multi"||f.t==="aks"||f.k==="not").map(f=>fieldHTML(f,v)).join("")}<div class="err" id="ferr"></div>`;
  modal((id?"Düzenle: ":"Yeni ")+S[c].ad.toLocaleLowerCase("tr"),draw(cur),[["Vazgeç","",close],["Kaydet","p",()=>save(c,id,cur)]]);
  if(c==="elemanlar")$("#f_tip").onchange=()=>{const f=S.elemanlar.f.find(x=>x.k==="kesitId");$("#f_kesitId").outerHTML=fieldHTML(f,{tip:$("#f_tip").value}).match(/<select[\s\S]*<\/select>/)[0]};
 }
@@ -382,7 +416,7 @@ function openImport(){
  const ps=arr("projeler").sort((a,b)=>nat(a.kod,b.kod));
  if(!ps.length){modal("Önce proje ekleyin","<p>Elemanlar bir projeye bağlanır. Projeler sekmesinden bir proje ekleyip tekrar deneyin.</p>",[["Tamam","p",close]]);return}
  modal("Excel'den eleman aktar",`<div class="f"><label for="ip">Proje *</label><select id="ip">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.kod+" "+p.ad)}</option>`).join("")}</select></div>
- <p class="mut" style="margin:0">Sütun sırası: <b>Poz · Tip · Kesit · Boy (m) · Adet · Hacim m³/adet · İstenen tarih · Üretim sırası</b>. Son üçü boş olabilir. Başlık satırı varsa atlanır. Excel'den satırları kopyalayıp yapıştırın ya da dosya seçin. Projede aynı poz zaten varsa yeni kayıt açılmaz, mevcut poz güncellenir. <button class="lnk" data-a="sablon">Boş Excel şablonunu indir</button></p>
+ <p class="mut" style="margin:0">Sütun sırası: <b>Poz · Tip · Kesit · Boy (m) · Adet · Hacim m³/adet · İstenen tarih · Üretim sırası · Aksesuarlar</b>. Son dördü boş olabilir. Aksesuarlar “Cephe kanalı:4; Tij:8” biçiminde yazılır, listede olmayan aksesuar otomatik eklenir. Başlık satırı varsa atlanır. Excel'den satırları kopyalayıp yapıştırın ya da dosya seçin. Projede aynı poz zaten varsa yeni kayıt açılmaz, mevcut poz güncellenir. <button class="lnk" data-a="sablon">Boş Excel şablonunu indir</button></p>
  <textarea id="it" placeholder="K-01&#9;Kolon&#9;50x50&#9;8,4&#9;6&#9;&#9;15.01.2027"></textarea>
  <div class="f"><label for="if">veya dosya (.xlsx, .xls, .csv)</label><input type="file" id="if" accept=".xlsx,.xls,.csv"></div>
  <div id="iprev"></div><div class="err" id="ferr"></div>`,[["Vazgeç","",close],["Önizle","",()=>preview(textRows($("#it").value))],["İçe aktar","p",runImport]]);
@@ -395,7 +429,7 @@ function preview(rows){
  if(rows.length&&/poz|tip|kesit/i.test(rows[0].join(" ")))rows=rows.slice(1);
  const newK=new Map();
  imp.rows=rows.map(r=>{const tip=matchTip(r[1]);const kad=String(r[2]??"").trim();let k=arr("kesitler").find(x=>x.tip===tip&&norm(x.ad)===norm(kad));if(!k&&kad){const key=tip+"|"+norm(kad);if(!newK.has(key))newK.set(key,{tip,ad:kad});}
-  return {poz:String(r[0]??"").trim(),tip,kad,kesitId:k?.id||"",boy:num(r[3]),adet:num(r[4])||1,hacim:num(r[5]),istenen:parseDate(r[6]),sira:num(r[7])}}).filter(r=>r.poz);
+  return {poz:String(r[0]??"").trim(),tip,kad,kesitId:k?.id||"",boy:num(r[3]),adet:num(r[4])||1,hacim:num(r[5]),istenen:parseDate(r[6]),sira:num(r[7]),aksT:String(r[8]??"").trim()}}).filter(r=>r.poz);
  imp.newK=newK;const ipid=$("#ip")?.value;const ex=new Map(arr("elemanlar").filter(e=>e.projeId===ipid).map(e=>[norm(e.poz),e]));
  for(const r of imp.rows)r.exId=ex.get(norm(r.poz))?.id||"";const nUp=imp.rows.filter(r=>r.exId).length;
  const asim=teklifAsim(ipid,imp.rows.map(r=>({id:r.exId,tip:r.tip,adet:r.adet,hacim:r.hacim,boy:r.boy,kesitId:r.kesitId})));imp.asim=asim;
@@ -407,7 +441,9 @@ async function runImport(){
  const pid=$("#ip").value;const btns=[...document.querySelectorAll("#mf button")];btns.forEach(b=>b.disabled=true);
  try{const kmap=new Map();let i=0;
   for(const [key,k] of imp.newK){const ref=db.collection("kesitler").doc();await ref.set({tip:k.tip,ad:k.ad,alan:null,not:"İçe aktarmada eklendi",olusturma:Date.now(),guncelleme:Date.now()});kmap.set(key,ref.id)}
-  for(const r of imp.rows){const kid=r.kesitId||kmap.get(r.tip+"|"+norm(r.kad))||"";const old=r.exId?st.elemanlar.get(r.exId):null;const {id:_x,...oldD}=old||{};const ref=r.exId?db.collection("elemanlar").doc(r.exId):db.collection("elemanlar").doc();await ref.set({...oldD,projeId:pid,poz:r.poz,tip:r.tip,kesitId:kid,boy:r.boy,adet:r.adet,hacim:r.hacim,istenen:r.istenen,sira:r.sira??old?.sira??null,not:old?.not||"",olusturma:old?.olusturma||Date.now(),guncelleme:Date.now()});i++;$("#iprev").innerHTML=`<p>Aktarılıyor: ${i} / ${imp.rows.length}</p>`}
+  const amap=new Map(arr("aksesuarlar").map(a=>[norm(a.ad),a.id]));
+  const aksOf=async t=>{const out=[];for(const part of t.split(/[;\n]/)){const m=part.match(/^\s*(.+?)\s*(?::\s*([\d.,]+))?\s*$/);if(!m||!m[1].trim())continue;const key=norm(m[1]);let id=amap.get(key);if(!id){const ref=db.collection("aksesuarlar").doc();await ref.set({ad:m[1].trim(),birim:"adet",gelis:"",not:"İçe aktarmada eklendi",olusturma:Date.now(),guncelleme:Date.now()});id=ref.id;amap.set(key,id)}out.push({id,m:num(m[2])||1})}return out};
+  for(const r of imp.rows){const kid=r.kesitId||kmap.get(r.tip+"|"+norm(r.kad))||"";const old=r.exId?st.elemanlar.get(r.exId):null;const {id:_x,...oldD}=old||{};const ref=r.exId?db.collection("elemanlar").doc(r.exId):db.collection("elemanlar").doc();await ref.set({...oldD,projeId:pid,poz:r.poz,tip:r.tip,kesitId:kid,boy:r.boy,adet:r.adet,hacim:r.hacim,istenen:r.istenen,sira:r.sira??old?.sira??null,aks:r.aksT?await aksOf(r.aksT):(old?.aks||[]),not:old?.not||"",olusturma:old?.olusturma||Date.now(),guncelleme:Date.now()});i++;$("#iprev").innerHTML=`<p>Aktarılıyor: ${i} / ${imp.rows.length}</p>`}
   imp={rows:[]};close();
  }catch(e){btns.forEach(b=>b.disabled=false);writeErr(e,"#ferr")}
 }
@@ -483,7 +519,7 @@ function vGunluk(){
  const tbl=(rs,ck)=>`<div class="card"><table class="stack"><thead><tr><th>Kalıp</th><th class="n">Vardiya</th><th>Proje</th><th>Poz</th><th>Tip / kesit</th><th class="n">Boy (m)</th><th class="n">m³</th><th class="n">Ton</th><th>İstenen</th>${ck?"<th>Seç</th><th>Döküldü</th><th></th>":""}</tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.kalip)}</b></td><td class="n">${r.vardiya}</td><td><span class="chip" style="border-left:5px solid ${projRenk(r.e.projeId)}">${esc(r.proje)}</span></td><td><b>${esc(r.poz)}</b> <span class="mut">#${r.no}</span></td><td>${esc(r.tip+" "+r.kesit)}</td><td class="n">${fmt(r.boy,2)}</td><td class="n">${r.m3?fmt(r.m3,2):""}</td><td class="n">${r.ton?fmt(r.ton,1):""}</td><td class="${r.late?"warn":""}">${esc(fdate(r.istenen))}</td>${ck?`<td>${r.it.dk||dis?"":`<input type="checkbox" class="selc" data-sel="${esc(r.it.m+"|"+r.it.id)}" ${ui.sel?.has(r.it.m+"|"+r.it.id)?"checked":""} aria-label="Seç">`}</td><td><label class="ck"><input type="checkbox" data-dk="1" data-m="${esc(r.it.m)}" data-i="${esc(r.it.id)}" ${r.it.dk?"checked":""} ${dis?"disabled":""}> ${r.it.dk?"Evet":"Hayır"}</label></td><td>${r.it.dk||dis?"":`<button class="btn s" data-a="ertele" data-m="${esc(r.it.m)}" data-i="${esc(r.it.id)}" title="Bu kalıbın bu günkü dökümü ve sonraki dökümleri seçilen iş günü kadar ileri kayar">Ertele</button>`}</td>`:""}</tr>`).join("")||`<tr><td colspan="${ck?12:9}" class="empty">Bu gün için kayıt yok.</td></tr>`}</tbody></table></div>`;
  return head("Günlük döküm listesi","Seçilen gün hangi kalıba ne döküleceğini gösterir. Döküm yapıldıkça işaretleyin; işaretlenen elemanlar yeniden planlamada yerinde kalır. Dökülemeyen eleman için «Ertele»ye basın ya da birkaçını seçip «Seçilenleri ertele»ye basın: o kalıbın o günkü dökümü ve sonraki dökümleri yazdığınız iş günü kadar ileri kayar. Yazdırma sayfası indirilip açıldığında doğrudan yazdırılabilir.","")
  +`<div class="card"><div class="pctl"><button class="btn s" data-a="gd" data-n="-1">‹ Önceki gün</button><div class="f"><label for="gd">Gün</label><input type="date" id="gd" value="${esc(d)}"></div><button class="btn s" data-a="gd" data-n="1">Sonraki gün ›</button><button class="btn s" data-a="gd" data-n="0">Bugün</button><span style="margin-left:auto"></span><button class="btn" data-a="xday">Excel indir</button><button class="btn p" data-a="pday">Yazdırma sayfası</button></div><div class="pmeta"><b style="color:var(--ink)">${esc(fdate(d))} ${GUNLER[D.dow(d)]}</b>${c.isW(d)?"":' <span class="warn">çalışılmayan gün</span>'} · ${rows.length} döküm · ${fmt(m3,2)} m³ · ${fmt(m3*2.5,1)} ton <span id="dmsg" class="mut"></span></div></div>
- <h3 style="font-size:22px;margin:18px 0 8px">Dökülecekler</h3>${dis?"":`<div class="card erbar"><div class="f"><label for="ergun">Kaç iş günü ertelensin</label><input type="number" id="ergun" min="1" value="${esc(ui.ergun||1)}" style="width:90px"></div><button class="btn s" data-a="selall">Tümünü seç</button><button class="btn p" data-a="ersel">Seçilenleri ertele${ui.sel?.size?` (${ui.sel.size})`:""}</button><span class="mut">Satırdaki «Ertele» tek kalıbı, seçim ile birden fazla kalıbı aynı anda kaydırır.</span></div>`}${tbl(rows,true)}
+ ${(()=>{const n=aksIhtiyac(rows.map(r=>r.it));if(!n.size)return"";return `<div class="card" style="margin-top:12px"><div class="pmeta"><b style="color:var(--ink)">Bu günün aksesuar ihtiyacı:</b> ${[...n].map(([id,q])=>{const a=st.aksesuarlar.get(id);const bek=a.gelis&&a.gelis>d;return `<span class="chip${bek?" warn":""}">${esc(a.ad)}: ${fmt(q,q%1?1:0)} ${esc(a.birim||"")}${bek?" (bekleniyor)":""}</span>`}).join("")}</div></div>`})()}<h3 style="font-size:22px;margin:18px 0 8px">Dökülecekler</h3>${dis?"":`<div class="card erbar"><div class="f"><label for="ergun">Kaç iş günü ertelensin</label><input type="number" id="ergun" min="1" value="${esc(ui.ergun||1)}" style="width:90px"></div><button class="btn s" data-a="selall">Tümünü seç</button><button class="btn p" data-a="ersel">Seçilenleri ertele${ui.sel?.size?` (${ui.sel.size})`:""}</button><span class="mut">Satırdaki «Ertele» tek kalıbı, seçim ile birden fazla kalıbı aynı anda kaydırır.</span></div>`}${tbl(rows,true)}
  <h3 style="font-size:22px;margin:22px 0 8px">Bu sabah sökülecekler <span class="mut" style="font:400 15px Barlow">(${esc(fdate(prevW))} dökümleri)</span></h3>${tbl(sok,false)}`;
 }
 function vGantt(){
@@ -526,7 +562,7 @@ function vElemanlar(){
  const filt=`<select id="fp" aria-label="Proje filtresi"><option value="">Tüm projeler</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===ui.fp?"selected":""}>${esc(p.kod)}</option>`).join("")}</select><select id="ft" aria-label="Tip filtresi"><option value="">Tüm tipler</option>${TIPLER.map(t=>`<option ${t===ui.ft?"selected":""}>${t}</option>`).join("")}</select><input id="q" placeholder="Poz veya kesit ara" value="${esc(ui.q)}" aria-label="Ara">`;
  const btns=`${filt}${readOnly||!db?"":'<button class="btn" data-a="import">Excel\'den aktar</button>'}${addBtn("elemanlar","+ Eleman")}`;
  const rows=es.map(e=>{const p=st.projeler.get(e.projeId);const h=hacimAdet(e);const u=uygunKalip(e);const ad=num(e.adet)||0;
-  return `<tr><td>${esc(p?.kod||"?")}</td><td><b>${esc(e.poz)}</b></td><td>${esc(e.tip)}</td><td>${esc(st.kesitler.get(e.kesitId)?.ad||"")}${e.kesitId?"":'<span class="warn">kesit yok</span>'}</td><td class="n">${fmt(num(e.boy),2)}</td><td class="n">${ad}</td><td class="n">${h?fmt(h*ad,2):'<span class="mut">?</span>'}</td><td class="n">${h?fmt(h*ad*2.5,1):""}</td><td class="n">${e.sira!=null&&e.sira!==""?esc(e.sira):""}</td><td>${esc(fdate(e.istenen))}</td><td>${(x=>!x?'<span class="mut">yok</span>':`<span class="${x.late?"warn":""}">${esc(fdate(x.ready))}</span>`)(PI.get(e.id))}</td><td>${u.length?`<span class="okc">${u.length} kalıp</span>`:'<span class="warn">uygun kalıp yok</span>'}</td><td class="act">${actBtns("elemanlar",e.id)}</td></tr>`}).join("");
+  const am=aksMetin(e);const ah=aksHazir(e);return `<tr><td>${esc(p?.kod||"?")}</td><td><b>${esc(e.poz)}</b>${am?`<br><small class="${ah?"warn":"mut"}" title="${ah?"Aksesuar bekleniyor: "+esc(fdate(ah)):"Aksesuarlar"}">${esc(am)}${ah?" · "+esc(fdate(ah)):""}</small>`:""}</td><td>${esc(e.tip)}</td><td>${esc(st.kesitler.get(e.kesitId)?.ad||"")}${e.kesitId?"":'<span class="warn">kesit yok</span>'}</td><td class="n">${fmt(num(e.boy),2)}</td><td class="n">${ad}</td><td class="n">${h?fmt(h*ad,2):'<span class="mut">?</span>'}</td><td class="n">${h?fmt(h*ad*2.5,1):""}</td><td class="n">${e.sira!=null&&e.sira!==""?esc(e.sira):""}</td><td>${esc(fdate(e.istenen))}</td><td>${(x=>!x?'<span class="mut">yok</span>':`<span class="${x.late?"warn":""}">${esc(fdate(x.ready))}</span>`)(PI.get(e.id))}</td><td>${u.length?`<span class="okc">${u.length} kalıp</span>`:'<span class="warn">uygun kalıp yok</span>'}</td><td class="act">${actBtns("elemanlar",e.id)}</td></tr>`}).join("");
  return head("Eleman listesi","Her satır bir eleman pozudur (aynı poz numarasından birden fazla adet olabilir). Hacim kesit alanı × boydan hesaplanır, ağırlık 2,5 t/m³ kabul edilir. Son sütun, elemanın kesitini ve boyunu dökebilen aktif kalıp sayısını gösterir; planlamada bu kalıplar kullanılacak.",btns)
  +`<div class="card"><table class="stack"><thead><tr><th>Proje</th><th>Poz</th><th>Tip</th><th>Kesit</th><th class="n">Boy (m)</th><th class="n">Adet</th><th class="n">m³</th><th class="n">Ton</th><th class="n">Sıra</th><th>İstenen</th><th>Plan (hazır)</th><th>Kalıp</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="13" class="empty">${arr("elemanlar").length?"Filtreye uyan eleman yok.":"Henüz eleman yok. Excel'den aktarabilir veya tek tek ekleyebilirsiniz."}</td></tr>`}</tbody>${es.length?`<tfoot><tr><td colspan="5"><b>Toplam (${es.length} poz)</b></td><td class="n"><b>${tot.a}</b></td><td class="n"><b>${fmt(tot.m,2)}</b></td><td class="n"><b>${fmt(tot.m*2.5,1)}</b></td><td colspan="4"></td></tr></tfoot>`:""}</table></div>`;
 }
@@ -567,7 +603,7 @@ function kpis(){
  const es=arr("elemanlar");const m=es.reduce((s,e)=>s+(hacimAdet(e)||0)*(num(e.adet)||0),0);const noK=es.filter(e=>!uygunKalip(e).length).length;
  $("#kpis").innerHTML=[[arr("projeler").length,"proje"],[es.length,"eleman pozu"],[es.reduce((s,e)=>s+(num(e.adet)||0),0),"toplam adet"],[fmt(m,1),"toplam m³"],[arr("kaliplar").filter(k=>k.aktif!==false).length,"aktif kalıp"],[noK,"kalıpsız poz",noK>0],[[...PI.values()].filter(x=>x.late).length,"geciken poz",[...PI.values()].some(x=>x.late)]].map(([v,l,w])=>`<div class="kpi${w?" w":""}"><b>${v}</b><span>${l}</span></div>`).join("");
 }
-const V={plan:vPlan,gunluk:vGunluk,gantt:vGantt,doluluk:vDoluluk,elemanlar:vElemanlar,projeler:vProjeler,kesitler:vKesitler,kaliplar:vKaliplar,takvim:vTakvim};
+const V={plan:vPlan,gunluk:vGunluk,gantt:vGantt,doluluk:vDoluluk,elemanlar:vElemanlar,projeler:vProjeler,kesitler:vKesitler,kaliplar:vKaliplar,aksesuar:vAksesuar,takvim:vTakvim};
 function render(){
  indexPlan();kpis();
  for(const a of document.querySelectorAll("#tabs a"))a.classList.toggle("on",a.getAttribute("href")==="#"+ui.tab);
@@ -587,8 +623,9 @@ document.addEventListener("click",async e=>{
 
  else if(a==="ertele")ertele(b.dataset.m,b.dataset.i);
  else if(a==="tadnew")openTad(b.dataset.id,null);
+ else if(a==="aksata")aksTopluAta(false);else if(a==="akssil")aksTopluAta(true);
  else if(a==="teklif")openTeklif(b.dataset.id);
- else if(a==="sablon")saveXlsx("eleman-listesi-sablonu.xlsx",[["Elemanlar",[["Poz","Tip","Kesit","Boy (m)","Adet","Hacim m³/adet","İstenen tarih","Üretim sırası"],["K-01","Kolon","50x50",8.4,6,"","15.01.2027",1],["TK-01","T Kiriş","30/80",12,4,"","01.02.2027",2],["TT-01","TT Plak","45+5",14.5,20,"","15.02.2027",3]]],["Tipler",[["Geçerli tipler"],...TIPLER.map(t=>[t])]]],"#ferr");
+ else if(a==="sablon")saveXlsx("eleman-listesi-sablonu.xlsx",[["Elemanlar",[["Poz","Tip","Kesit","Boy (m)","Adet","Hacim m³/adet","İstenen tarih","Üretim sırası","Aksesuarlar"],["K-01","Kolon","50x50",8.4,6,"","15.01.2027",1,"Tij M24:8"],["TK-01","T Kiriş","30/80",12,4,"","01.02.2027",2,""],["CP-01","Düz Cephe","20",6,10,"","15.02.2027",3,"Cephe kanalı:4; Kaldırma halkası:2"]]],["Tipler",[["Geçerli tipler"],...TIPLER.map(t=>[t])]]],"#ferr");
  else if(a==="tadedit")openTad(b.dataset.k,b.dataset.id);
  else if(a==="ersel")erteleMany([...(ui.sel||[])].map(x=>{const i=x.indexOf("|");return [x.slice(0,i),x.slice(i+1)]}));
  else if(a==="selall"){ui.sel=new Set([...document.querySelectorAll(".selc")].map(x=>x.dataset.sel));render()}
