@@ -8,6 +8,8 @@ Precast beton eleman üretimi için planlama uygulaması (Faz 1: üretim planlam
 - **Takvim ve vardiya:** tek/çift vardiya, çalışma günleri, tatiller, döküm–söküm süresi.
 - **Planlama motoru:** elemanları proje önceliği ve istenen tarihe göre uygun kalıplara en erken boş güne yerleştirir; aynı kesiti döken kalıbı tercih eder; döküldü işaretli elemanlar yeniden planlamada yerinde kalır.
 - **Üretim planı:** kalıp bazlı ve proje bazlı iki haftalık görünüm, proje başlangıç/bitiş karşılaştırması, eleman bazında plan.
+- **Yeni eleman ekleme:** mevcut plan korunur, yeni proje ve elemanlar her kalıpta mevcut işlerin arkasına eklenir. "Baştan planla" tüm planı yeniden kurar.
+- **Kalıpta proje öne alma:** bir kalıpta seçilen projenin dökümleri bir tarihten itibaren öne alınır; diğer projeler duraklar, dökülenler yerinde kalır, kalanlar kaldığı sıradan devam eder. Gantt'ta duraklamalar kesikli çizgiyle görünür.
 - **Öteleme:** bir döküm ileri alınınca o kalıptaki (veya tüm plandaki) sonraki dökümler de kayar; geri alınınca araya girer. Günlük döküm ekranından birden fazla kalıp birlikte, istenen iş günü kadar ertelenebilir.
 - **Günlük döküm listesi:** döküldü işaretleme, sabah sökülecekler, Excel ve yazdırma çıktısı.
 - **Gantt** ve **kalıp doluluğu** ekranları, planın Excel'e aktarılması.

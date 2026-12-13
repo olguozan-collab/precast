@@ -88,6 +88,8 @@ td.act{white-space:nowrap;text-align:right}
 .gb.gtad{background:repeating-linear-gradient(45deg,#ff9a4d 0 6px,#ffd2ad 6px 12px);border:1px solid #d9660f}.gr.gsec{border-top:2px solid var(--ln)}
 .gt td.tad.yap{background:repeating-linear-gradient(45deg,#eef1f3 0 8px,#dde3e7 8px 16px)}.gt td.tad.yap .tadl{color:#4b5a65}.yapb{color:#4b5a65;font-weight:700}.gb.gyap{background:repeating-linear-gradient(45deg,#9aa6ae 0 6px,#d7dde1 6px 12px);border:1px solid #6d7b85}.gdev{position:absolute;top:3px;bottom:3px;width:3px;background:#2f9e44;border-radius:2px}
 .akr{display:flex!important;align-items:center;gap:6px;margin:3px 0}.akm{width:64px;min-height:32px;padding:2px 6px;text-align:right}
+.oab{display:block;font-size:12px;font-weight:500;margin-top:2px}
+.gpz{position:absolute;top:50%;height:0;border-top:2px dashed var(--mut);transform:translateY(-1px)}
 .wk{display:flex;gap:8px;align-items:center;padding:10px 20px;flex-wrap:wrap}.wk b{font-size:15px}
 .gwrap{overflow-x:auto}.gr{display:grid;grid-template-columns:170px minmax(600px,1fr);border-bottom:1px solid var(--ln);min-height:34px}.gr.sub{min-height:26px;font-size:13px}.gr.sub .gl{padding-left:28px}
 .gl{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--soft);border:0;border-right:1px solid var(--ln);font:inherit;color:var(--ink);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}div.gl{cursor:default}
@@ -184,13 +186,14 @@ function indexPlan(){const c=cal();PI=new Map();for(const it of planItems()){let
  for(const [id,x] of PI){const e=st.elemanlar.get(id);x.ready=c.hazir(x.last);x.full=x.n>=(num(e.adet)||0);x.late=e.istenen&&x.ready>e.istenen?D.diff(x.ready,e.istenen):0}}
 function projPlan(pid){let first="",ready="",late=0,n=0,need=0;for(const e of arr("elemanlar").filter(e=>e.projeId===pid)){need+=num(e.adet)||0;const x=PI.get(e.id);if(!x)continue;n+=x.n;if(!first||x.first<first)first=x.first;if(x.ready>ready)ready=x.ready;if(x.late)late++}return {first,ready,late,n,need}}
 
-async function runPlan(){
- const start=$("#pstart").value||today();ui.w0=start;const c=cal();const btn=$("#prun");btn.disabled=true;$("#pmsg").textContent="Planlanıyor…";
+async function runPlan(ekle){
+ const start=$("#pstart").value||today();ui.w0=start;const c=cal();const btn=$("#prun");btn.disabled=true;if($("#padd"))$("#padd").disabled=true;$("#pmsg").textContent="Planlanıyor…";
  try{
   const SL=new Map(),res=new Map(),lastK=new Map();const key=(m,d)=>m+"|"+d;const slots=(m,d)=>{const k=key(m,d);let x=SL.get(k);if(!x)SL.set(k,x=[]);return x};
   const kal=arr("kaliplar").filter(k=>k.aktif!==false);for(const k of kal)res.set(k.id,[]);
   const fixed=new Set();
-  for(const it of planItems()){if(!it.dk)continue;if(!res.has(it.m))res.set(it.m,[]);res.get(it.m).push({id:it.id,e:it.e,n:it.n,d:it.d,s:it.s||0,pin:!!it.pin,dk:!!it.dk});addSlot(slots(it.m,it.d),it.s||0,st.elemanlar.get(it.e));fixed.add(it.id)}
+  const mStart=new Map();
+  for(const it of planItems()){if(!it.dk&&!ekle)continue;if(ekle&&!it.dk){const n=D.add(it.d,1);if(!mStart.has(it.m)||n>mStart.get(it.m))mStart.set(it.m,n)}if(!res.has(it.m))res.set(it.m,[]);res.get(it.m).push({id:it.id,e:it.e,n:it.n,d:it.d,s:it.s||0,pin:!!it.pin,dk:!!it.dk});addSlot(slots(it.m,it.d),it.s||0,st.elemanlar.get(it.e));fixed.add(it.id)}
   const pcs=[];for(const e of arr("elemanlar")){for(let n=1;n<=(num(e.adet)||0);n++){const id=e.id+"#"+n;if(!fixed.has(id))pcs.push({e,n,id})}}
   const pr=id=>num(st.projeler.get(id)?.oncelik)||3;
   const sr=e=>num(e.sira)??1e9;
@@ -198,7 +201,7 @@ async function runPlan(){
   let none=0;const ptr=new Map();
   for(const pc of pcs){const ks=uygunKalip(pc.e);if(!ks.length){none++;continue}
    const pb=st.projeler.get(pc.e.projeId)?.baslangic;let early=pb&&pb>start?pb:start;const ag=aksHazir(pc.e);if(ag>early)early=ag;let best=null;
-   for(const k of ks){const pk=k.id+"|"+pc.e.kesitId+"|"+(num(pc.e.boy)||0)+"|"+early;let d=ptr.get(pk)||early;let i=0,s=-1;
+   for(const k of ks){const ms=mStart.get(k.id);const e0=ms&&ms>early?ms:early;const pk=k.id+"|"+pc.e.kesitId+"|"+(num(pc.e.boy)||0)+"|"+e0;let d=ptr.get(pk)||e0;let i=0,s=-1;
     while(i++<4000){s=slotAt(k.id,d,slots(k.id,d),pc.e,c);if(s>=0)break;if(hicUymaz(k.id,d,pc.e))break;d=D.add(d,1)}
     ptr.set(pk,d);if(s<0)continue;
     const same=lastK.get(k.id)===pc.e.kesitId?0:1;const load=res.get(k.id).length;
@@ -208,9 +211,9 @@ async function runPlan(){
    res.get(best.k).push({id:pc.id,e:pc.e.id,n:pc.n,d:best.d,s:best.s,pin:false,dk:false})}
   let w=0;for(const [m,items] of res){items.sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s);await db.doc("plankalip/"+m).set({items});w++;$("#pmsg").textContent=`Kaydediliyor: ${w} / ${res.size} kalıp`}
   for(const m of st.plan.keys())if(!res.has(m))await db.doc("plankalip/"+m).delete();
-  await db.doc("plan/meta").set({baslangic:start,olusturma:Date.now(),atanamayan:none,adet:pcs.length+fixed.size});
-  $("#pmsg").textContent=none?`${none} adet eleman uygun kalıp olmadığı için atanamadı.`:"Plan oluşturuldu.";
- }catch(e){writeErr(e,"#pmsg")}btn.disabled=false;
+  await db.doc("plan/meta").set({baslangic:ekle&&st.meta?.baslangic?st.meta.baslangic:start,olusturma:Date.now(),atanamayan:none,adet:pcs.length+fixed.size});
+  $("#pmsg").textContent=(ekle?`${pcs.length-none} yeni adet mevcut planın arkasına eklendi.`:"Plan oluşturuldu.")+(none?` ${none} adet eleman uygun kalıp olmadığı için atanamadı.`:"");
+ }catch(e){writeErr(e,"#pmsg")}btn.disabled=false;if($("#padd"))$("#padd").disabled=false;
 }
 function openCast(m,id){
  if(!db||readOnly)return;const it=(st.plan.get(m)||[]).find(x=>x.id===id);if(!it)return;const e=st.elemanlar.get(it.e);if(!e)return;const p=st.projeler.get(e.projeId);
@@ -310,6 +313,34 @@ function openTeklif(pid){
   return `<tr><td>${esc(t)}</td><td class="n"><input class="tki" data-t="${esc(t)}" data-f="m3" inputmode="decimal" value="${esc(x.m3??"")}" ${dis?"disabled":""}></td><td class="n ${om?"warn":""}">${u.m3?fmt(u.m3,2):""}</td><td class="n"><input class="tki" data-t="${esc(t)}" data-f="adet" inputmode="numeric" value="${esc(x.adet??"")}" ${dis?"disabled":""}></td><td class="n ${oa?"warn":""}">${u.adet||""}</td></tr>`}).join("")}</tbody></table></div><div class="err" id="ferr"></div>`,
  dis?[["Kapat","",close]]:[["Vazgeç","",close],["Kaydet","p",async()=>{const t={};for(const i of document.querySelectorAll(".tki")){const v=num(i.value);if(v==null)continue;(t[i.dataset.t]=t[i.dataset.t]||{})[i.dataset.f]=v}
   const {id:_i,...pd}=p;try{await db.collection("projeler").doc(pid).set({...pd,teklif:t,guncelleme:Date.now()});close();toast("Teklif metrajı kaydedildi.")}catch(e){writeErr(e,"#ferr")}}]]);
+}
+
+/* ---------- yeni eleman ekleme ve kalıpta öne alma ---------- */
+function planlanmamis(){const ids=new Set(planItems().map(i=>i.id));let n=0;for(const e of arr("elemanlar"))for(let k=1;k<=(num(e.adet)||0);k++)if(!ids.has(e.id+"#"+k))n++;return n}
+function openOnal(mid,pid){
+ if(!db||readOnly)return;const c=cal();const kal=arr("kaliplar").filter(k=>(st.plan.get(k.id)||[]).length).sort((a,b)=>nat(a.kod,b.kod));
+ if(!kal.length){modal("Plan yok","<p>Önce planı oluşturun.</p>",[["Tamam","p",close]]);return}
+ const m0=mid||kal[0].id;
+ const projOf=m=>{const ids=new Set();for(const it of st.plan.get(m)||[]){const e=st.elemanlar.get(it.e);if(e&&!it.dk)ids.add(e.projeId)}return [...ids].map(i=>st.projeler.get(i)).filter(Boolean).sort((a,b)=>nat(a.kod,b.kod))};
+ const popt=m=>projOf(m).map(p=>`<option value="${esc(p.id)}" ${p.id===pid?"selected":""}>${esc(p.kod+" "+(p.ad||""))}</option>`).join("");
+ modal("Kalıpta proje öne al",`<p class="mut" style="margin:0">Seçilen projenin bu kalıptaki dökümleri seçilen tarihten itibaren öne alınır. O tarihte kalıpta dökülmekte olan diğer projeler duraklar; dökülmüş elemanları yerinde kalır, kalan dökümleri öne alınan projenin ardından kaldığı sıradan devam eder.</p>
+ <div class="grid2"><div class="f"><label for="oa_m">Kalıp</label><select id="oa_m">${kal.map(k=>`<option value="${esc(k.id)}" ${k.id===m0?"selected":""}>${esc(k.kod+" "+(k.ad||""))}</option>`).join("")}</select></div>
+ <div class="f"><label for="oa_p">Öne alınacak proje</label><select id="oa_p">${popt(m0)}</select></div>
+ <div class="f"><label for="oa_d">Başlangıç tarihi</label><input type="date" id="oa_d" value="${esc(c.next(D.add(today(),1)))}"></div></div><div class="err" id="ferr"></div>`,
+ [["Vazgeç","",close],["Öne al","p",()=>onAl($("#oa_m").value,$("#oa_p").value,$("#oa_d").value)]]);
+ $("#oa_m").onchange=()=>{$("#oa_p").innerHTML=popt($("#oa_m").value)};
+}
+async function onAl(X,pid,from){
+ const c=cal();if(!X||!pid||!from){$("#ferr").textContent="Kalıp, proje ve tarih seçin.";return}
+ const all=(st.plan.get(X)||[]).filter(x=>st.elemanlar.get(x.e));const isP=x=>st.elemanlar.get(x.e).projeId===pid;
+ const mov=all.filter(x=>!x.dk&&x.d>=from);const ord=(a,b)=>a.d.localeCompare(b.d)||(a.s||0)-(b.s||0);
+ const pi=mov.filter(isP).sort(ord),di=mov.filter(x=>!isP(x)).sort(ord);if(!pi.length){$("#ferr").textContent="Bu projenin bu kalıpta o tarihten sonra dökümü yok.";return}
+ const keep=all.filter(x=>!mov.includes(x));const SL=new Map();const sl=d=>{let v=SL.get(d);if(!v)SL.set(d,v=[]);return v};for(const x of keep)addSlot(sl(x.d),x.s||0,st.elemanlar.get(x.e));
+ const items=[...keep];let prev=from,drop=0;const ilkEski=pi[0].d;
+ for(const x of [...pi,...di]){const e=st.elemanlar.get(x.e);let d=prev,sI=-1,i=0;const ah=aksHazir(e);if(ah>d)d=ah;
+  while(i++<3000){sI=slotAt(X,d,sl(d),e,c);if(sI>=0)break;if(hicUymaz(X,d,e))break;d=D.add(d,1)}if(sI<0){drop++;continue}addSlot(sl(d),sI,e);if(!ah||ah<=prev)prev=d;items.push({...x,d,s:sI,pin:false})}
+ items.sort(ord);try{await db.doc("plankalip/"+X).set({items});close();const p=st.projeler.get(pid);const yeni=items.filter(isP).filter(x=>!x.dk).map(x=>x.d).sort()[0];
+  toast(`${p?.kod||""} ${st.kaliplar.get(X)?.kod||""} kalıbında öne alındı: ${fdate(ilkEski)} yerine ${fdate(yeni)} başlıyor. Diğer projeler arkasından devam ediyor.${drop?` ${drop} döküm yerleştirilemedi.`:""}`)}catch(e){writeErr(e,"#ferr")}
 }
 
 /* ---------- kalıp tadilatı ---------- */
@@ -456,7 +487,7 @@ const addBtn=(c,l)=>readOnly||!db?"":`<button class="btn p" data-a="add" data-c=
 function vPlan(){
  const c=cal();const meta=st.meta;const ps=arr("projeler").sort((a,b)=>(num(a.oncelik)||3)-(num(b.oncelik)||3)||nat(a.kod,b.kod));
  const dis=readOnly||!db;
- const ctl=`<div class="pctl"><div class="f"><label for="pstart">Plan başlangıcı</label><input type="date" id="pstart" value="${esc(ui.pstart||today())}" ${dis?"disabled":""}></div>${dis?"":`<button class="btn p" id="prun" data-a="plan">${st.plan.size?"Yeniden planla":"Planı oluştur"}</button>`}<span id="pmsg" class="mut"></span><span style="margin-left:auto"></span>${st.plan.size?'<button class="btn" data-a="xplan">Planı Excel\'e aktar</button>':""}<span id="xmsg" class="mut"></span></div>
+ const ctl=`<div class="pctl"><div class="f"><label for="pstart">Plan başlangıcı</label><input type="date" id="pstart" value="${esc(ui.pstart||today())}" ${dis?"disabled":""}></div>${dis?"":`${st.plan.size?(()=>{const n=planlanmamis();return `<button class="btn p" id="padd" data-a="padd" ${n?"":"disabled"} title="Mevcut plan korunur; yeni eleman ve projeler her kalıpta mevcut işlerin arkasına eklenir">Yeni elemanları ekle${n?` (${n})`:""}</button><button class="btn" data-a="onal" title="Bir kalıpta bir projeyi öne alır; o kalıptaki diğer projeler duraklar ve sonra kaldığı yerden devam eder">Kalıpta proje öne al</button><button class="btn" id="prun" data-a="planask">Baştan planla</button>`})():'<button class="btn p" id="prun" data-a="plan">Planı oluştur</button>'}`}<span id="pmsg" class="mut"></span><span style="margin-left:auto"></span>${st.plan.size?'<button class="btn" data-a="xplan">Planı Excel\'e aktar</button>':""}<span id="xmsg" class="mut"></span></div>
  <div class="pmeta">${meta?`Son plan: ${esc(fdate(meta.baslangic))} başlangıçlı, ${esc(new Date(meta.olusturma).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"}))} tarihinde oluşturuldu.${meta.atanamayan?` <span class="warn">${meta.atanamayan} adet uygun kalıp olmadığı için atanamadı.</span>`:""}`:"Henüz plan yok. Başlangıç tarihini seçip planı oluşturun."} Döküldü işaretli elemanlar yeniden planlamada yerinde kalır.</div>`;
  const prow=ps.map(p=>{const x=projPlan(p.id);if(!x.need)return"";const gecS=p.baslangic&&x.first&&x.first>p.baslangic;const gec=p.bitis&&x.ready&&x.ready>p.bitis?D.diff(x.ready,p.bitis):0;
   return `<tr><td><span class="chip" style="border-left:5px solid ${projRenk(p.id)}">${esc(p.kod)}</span> ${esc(p.ad)}</td><td>${esc(fdate(p.baslangic))}</td><td>${esc(fdate(p.bitis))}</td><td class="${gecS?"warn":""}">${esc(fdate(x.first))}</td><td>${esc(fdate(x.ready))}</td><td class="n">${x.n} / ${x.need}</td><td>${!x.n?'<span class="mut">planlanmadı</span>':x.n<x.need?'<span class="warn">eksik atama</span>':gec?`<span class="warn">${gec} gün gecikme</span>`:p.bitis?'<span class="okc">zamanında</span>':""}${x.late?` <span class="warn">(${x.late} poz istenen tarihi aşıyor)</span>`:""}</td></tr>`}).join("");
@@ -472,7 +503,7 @@ function vPlan(){
    const mids=[...new Set(pi.map(it=>it.m))].sort((a,b)=>nat(st.kaliplar.get(a)?.kod||a,st.kaliplar.get(b)?.kod||b));const wk=pi.filter(it=>dset.has(it.d)).length;const shut=ui.pc?.[p.id];
    const hdr=`<tr class="ph"><td colspan="15"><button class="pht" data-a="pc" data-id="${esc(p.id)}">${shut?"▸":"▾"}</button> <span class="chip" style="border-left:5px solid ${projRenk(p.id)}">${esc(p.kod)}</span> ${esc(p.ad||"")} <span class="mut">· ${mids.length} kalıp · bu iki haftada ${wk} döküm · toplam ${pi.length}</span></td></tr>`;
    if(shut)return hdr;
-   return hdr+mids.map(m=>{const k=st.kaliplar.get(m);return `<tr><td class="mk sub" title="${esc(k?.ad||"")}">${esc(k?.kod||m)}</td>${cells(m,p.id)}</tr>`}).join("")}).join("")||`<tr><td colspan="15" class="empty">Planlanmış proje yok.</td></tr>`}
+   return hdr+mids.map(m=>{const k=st.kaliplar.get(m);return `<tr><td class="mk sub" title="${esc(k?.ad||"")}">${esc(k?.kod||m)}${readOnly||!db?"":`<button class="lnk oab" data-a="onal" data-m="${esc(m)}" data-id="${esc(p.id)}" title="Bu kalıpta ${esc(p.kod)} projesini öne al">öne al</button>`}</td>${cells(m,p.id)}</tr>`}).join("")}).join("")||`<tr><td colspan="15" class="empty">Planlanmış proje yok.</td></tr>`}
  const grid=`<div class="wk"><span class="seg"><button class="btn s${pv?"":" on"}" data-a="pv" data-v="kalip">Kalıp bazlı</button><button class="btn s${pv?" on":""}" data-a="pv" data-v="proje">Proje bazlı</button></span><button class="btn s" data-a="wk" data-n="-7">‹ Önceki</button><button class="btn s" data-a="wk" data-n="0">Bugün</button><button class="btn s" data-a="wk" data-n="7">Sonraki ›</button><b>${esc(fdate(days[0]))} – ${esc(fdate(days[13]))}</b></div>
  <div class="gw"><table class="gt"><thead><tr><th class="mk">${pv?"Proje / kalıp":"Kalıp"}</th>${days.map(d=>`<th class="${d===td?"td":""}">${GUNLER[D.dow(d)]}<br>${d.slice(8)}.${d.slice(5,7)}</th>`).join("")}</tr></thead><tbody>${pv?prjRows:kal.map(k=>`<tr><td class="mk">${esc(k.kod)}</td>${cells(k.id,null)}</tr>`).join("")||`<tr><td colspan="15" class="empty">Aktif kalıp yok.</td></tr>`}</tbody></table></div>
  <div class="lg"><span>Sol renk: proje</span><span>Dolu renk ve ✓: döküldü</span><span class="warn">Kırmızı çerçeve: istenen tarihten sonra hazır</span><span>Taralı: çalışılmayan gün</span></div>`;
@@ -532,14 +563,16 @@ function vGantt(){
  const td=today();const tl=td>=a&&td<=b?`<div class="gnow" style="left:${X(td)}%"></div>`:"";
  const bar=(f,t,col,cls,tt)=>`<div class="gb ${cls}" style="left:${X(f)}%;width:${Math.max(.6,X(t)-X(f))}%;--pc:${col}" title="${esc(tt)}"></div>`;
  const rows=ps.sort((x,y)=>(projPlan(x.id).first||"").localeCompare(projPlan(y.id).first||"")).map(p=>{const x=projPlan(p.id);const col=projRenk(p.id);const open=ui.gx===p.id;
-  let h=`<div class="gr"><button class="gl" data-a="gx" data-id="${esc(p.id)}" aria-expanded="${open}">${open?"▾":"▸"} <b>${esc(p.kod)}</b> <span class="mut">${x.late?x.late+" geç":""}</span></button><div class="gt2">${tl}${p.baslangic&&p.bitis?bar(p.baslangic,p.bitis,col,"tgt","Hedef "+fdate(p.baslangic)+" – "+fdate(p.bitis)):""}${bar(x.first,x.ready,col,"pl",`${p.kod}: ${fdate(x.first)} – ${fdate(x.ready)}`)}</div></div>`;
+  let h=`<div class="gr"><button class="gl" data-a="gx" data-id="${esc(p.id)}" aria-expanded="${open}">${open?"▾":"▸"} <b>${esc(p.kod)}</b> <span class="mut">${x.late?x.late+" geç":""}</span></button><div class="gt2">${tl}${p.baslangic&&p.bitis?bar(p.baslangic,p.bitis,col,"tgt","Hedef "+fdate(p.baslangic)+" – "+fdate(p.bitis)):""}${(()=>{const ds=[...new Set(its.filter(i=>st.elemanlar.get(i.e)?.projeId===p.id).map(i=>i.d))].sort();const runs=[];for(const d of ds){const r=runs[runs.length-1];if(r&&wDiff(c,r[1],d)<=5)r[1]=d;else runs.push([d,d])}
+  if(runs.length<2)return bar(x.first,x.ready,col,"pl",`${p.kod}: ${fdate(x.first)} – ${fdate(x.ready)}`);
+  return runs.map((r,i)=>(i?`<div class="gpz" style="left:${X(c.hazir(runs[i-1][1]))}%;width:${Math.max(.3,X(r[0])-X(c.hazir(runs[i-1][1])))}%" title="${esc(p.kod)} duraklıyor: ${esc(fdate(runs[i-1][1]))} – ${esc(fdate(r[0]))} arası döküm yok"></div>`:"")+bar(r[0],c.hazir(r[1]),col,"pl",`${p.kod}: ${fdate(r[0])} – ${fdate(r[1])} döküm`)).join("")})()}</div></div>`;
   if(open)h+=arr("elemanlar").filter(e=>e.projeId===p.id&&PI.get(e.id)).sort((u,v)=>PI.get(u.id).first.localeCompare(PI.get(v.id).first)||nat(u.poz,v.poz)).map(e=>{const y=PI.get(e.id);return `<div class="gr sub"><div class="gl">${esc(e.poz)} <span class="mut">${y.n} ad.</span></div><div class="gt2">${tl}${bar(y.first,y.ready,col,"pl"+(y.late?" late":""),`${e.poz}: ${fdate(y.first)} – ${fdate(y.ready)}${e.istenen?" · istenen "+fdate(e.istenen):""}`)}${e.istenen?`<div class="gist" style="left:${X(e.istenen)}%" title="İstenen ${esc(fdate(e.istenen))}"></div>`:""}</div></div>`}).join("");
   return h}).join("");
  const tads=arr("tadilatlar").filter(t=>t.bas&&t.bit&&t.bit>=a&&t.bas<=b&&st.kaliplar.get(t.kalipId)).sort((u,v)=>u.bas.localeCompare(v.bas));
  const yeni=arr("kaliplar").filter(k=>k.aktif!==false&&k.devreye&&k.devreye>a).sort((u,v)=>u.devreye.localeCompare(v.devreye));
  const yRows=yeni.length?`<div class="gr gsec"><div class="gl"><b>Yeni kalıplar</b></div><div class="gt2">${tl}</div></div>`+yeni.map(k=>{const f=k.olusturma?D.f(k.olusturma):td;const fr=f<a?a:f;return `<div class="gr sub"><div class="gl">${esc(k.kod)} <span class="mut">${esc(k.ad||"")}</span></div><div class="gt2">${tl}<div class="gb gyap" style="left:${X(fr)}%;width:${Math.max(.6,X(k.devreye)-X(fr))}%" title="${esc(k.kod+" yapımda, devreye giriş "+fdate(k.devreye))}"></div><div class="gdev" style="left:${X(k.devreye)}%" title="Devreye giriş ${esc(fdate(k.devreye))}"></div></div></div>`}).join(""):"";
  const tRows=tads.length?`<div class="gr gsec"><div class="gl"><b>Kalıp tadilatları</b></div><div class="gt2">${tl}</div></div>`+tads.map(t=>`<div class="gr sub"><div class="gl">${esc(st.kaliplar.get(t.kalipId).kod)} <span class="mut">${esc(t.aciklama||"")}</span></div><div class="gt2">${tl}<div class="gb gtad" style="left:${X(t.bas)}%;width:${Math.max(.6,X(D.add(t.bit,1))-X(t.bas))}%" title="${esc(st.kaliplar.get(t.kalipId).kod+" tadilat: "+fdate(t.bas)+" – "+fdate(t.bit)+(t.aciklama?" · "+t.aciklama:""))}"></div></div></div>`).join(""):"";
- return head("Gantt şeması","Her proje için planlanan üretim aralığı (dolu çubuk) ve hedef aralık (açık çubuk) gösterilir. Projeye tıklayınca pozları açılır; kırmızı çubuklar istenen tarihten sonra hazır olan pozlardır, siyah çizgi istenen tarihtir. En altta gri taralı çubuklar yapımı süren yeni kalıpları (devreye giriş tarihine kadar), turuncu taralı çubuklar kalıp tadilatlarını gösterir.","")
+ return head("Gantt şeması","Her proje için planlanan üretim aralığı (dolu çubuk) ve hedef aralık (açık çubuk) gösterilir. Projeye tıklayınca pozları açılır; kırmızı çubuklar istenen tarihten sonra hazır olan pozlardır, siyah çizgi istenen tarihtir. Proje çubuğundaki kesikli boşluklar, projenin duraklatıldığı (5 iş gününden uzun süre hiç dökümü olmayan) aralıklardır. En altta gri taralı çubuklar yapımı süren yeni kalıpları (devreye giriş tarihine kadar), turuncu taralı çubuklar kalıp tadilatlarını gösterir.","")
  +`<div class="card gwrap"><div class="gr gh"><div class="gl"></div><div class="gt2 gax">${ticks.join("")}</div></div>${rows}${yRows}${tRows}</div>`;
 }
 function vDoluluk(){
@@ -619,6 +652,9 @@ document.addEventListener("click",async e=>{
  if(a==="add")openForm(c,null,b.dataset.tip?{tip:b.dataset.tip}:ui.tab==="elemanlar"&&ui.fp?{projeId:ui.fp}:null);
  else if(a==="edit")openForm(c,id);else if(a==="del")askDel(c,id);else if(a==="import")openImport();
  else if(a==="plan"){ui.pstart=$("#pstart").value;runPlan()}
+ else if(a==="padd"){ui.pstart=$("#pstart").value;runPlan(true)}
+ else if(a==="planask"){ui.pstart=$("#pstart").value;modal("Plan baştan kurulsun mu?",`<p style="margin:0">Döküldü işaretli olmayan tüm elemanlar proje önceliği, üretim sırası ve istenen tarihe göre <b>${esc(fdate(ui.pstart||today()))}</b> tarihinden itibaren yeniden yerleştirilir. Elle yaptığınız öteleme ve öne almalar kaybolur.</p><p class="mut">Yalnızca yeni eklenen elemanları planlamak için “Yeni elemanları ekle”yi kullanın.</p>`,[["Vazgeç","",close],["Baştan planla","p",()=>{close();runPlan()}]])}
+ else if(a==="onal")openOnal(b.dataset.m||"",b.dataset.id||"");
  else if(a==="cast")openCast(b.dataset.m,b.dataset.i);
 
  else if(a==="ertele")ertele(b.dataset.m,b.dataset.i);
