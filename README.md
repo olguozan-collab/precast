@@ -11,6 +11,7 @@ Precast beton eleman üretimi için planlama uygulaması (Faz 1: üretim planlam
 - **Öteleme:** bir döküm ileri alınınca o kalıptaki (veya tüm plandaki) sonraki dökümler de kayar; geri alınınca araya girer. Günlük döküm ekranından birden fazla kalıp birlikte, istenen iş günü kadar ertelenebilir.
 - **Günlük döküm listesi:** döküldü işaretleme, sabah sökülecekler, Excel ve yazdırma çıktısı.
 - **Gantt** ve **kalıp doluluğu** ekranları, planın Excel'e aktarılması.
+- **Yeni kalıp:** yapımı süren kalıba devreye giriş tarihi girilir; o tarihe kadar planlamada kullanılmaz, Gantt ve plan takviminde "Yapımda" görünür.
 - **Kalıp tadilatı:** kalıba tarih ve süreyle tadilat girilir; o günlerde döküm planlanmaz, tadilat sonrası kesit/boy/kapasite değişiyorsa motor o tarihten sonra yeni değerleri kullanır. Mevcut plandaki dökümler tadilat sonrasına kaydırılabilir.
 - **Üretim sırası:** elemanlara sıra numarası verilir; motor proje önceliğinden sonra bu sıraya göre döker.
 - **Teklif metrajı:** proje başına tip bazında teklif m³/adet girilir; eleman listesi bu miktarları aşamaz (elle ekleme ve Excel aktarma engellenir).
