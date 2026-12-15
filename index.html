@@ -451,7 +451,7 @@ async function save(c,id,cur){
  const ref=id?db.collection(c).doc(id):db.collection(c).doc();
  try{await ref.set({...v,olusturma:cur.olusturma||Date.now(),guncelleme:Date.now()});close()}catch(e){writeErr(e,"#ferr")}
 }
-function writeErr(e,sel){if(e?.code==="invalid_argument"){readOnly=true;render()}const m=e?.code==="invalid_argument"?"Bu sayfada değişiklik yapma yetkiniz yok (yalnızca görüntüleme).":e?.code==="quota_exceeded"?"Veritabanı dolu: "+(e.message||""):"Kaydedilemedi, tekrar deneyin.";if(sel&&$(sel))$(sel).textContent=m;else flash(m)}
+function writeErr(e,sel){const den=["invalid_argument","permission_denied","unauthenticated","forbidden"].includes(e?.code);if(den){readOnly=true;render()}const m=den?"Bu sayfada değişiklik yapma yetkiniz yok (yalnızca görüntüleme).":e?.code==="quota_exceeded"?"Veritabanı dolu: "+(e.message||""):"Kaydedilemedi, tekrar deneyin.";if(sel&&$(sel))$(sel).textContent=m;else flash(m)}
 function flash(m){$("#syncTxt").textContent=m}
 function askDel(c,id){
  const x=st[c].get(id);if(!x)return;let extra="";
@@ -503,7 +503,7 @@ async function runImport(){
 
 /* ---------- görünümler ---------- */
 const actBtns=(c,id)=>readOnly||!db?"":`<button class="btn s" data-a="edit" data-c="${c}" data-id="${esc(id)}">Düzenle</button> <button class="btn s d" data-a="del" data-c="${c}" data-id="${esc(id)}">Sil</button>`;
-const head=(t,note,btns)=>`<div class="bar"><h2>${t}</h2>${btns}</div>${note?`<p class="note">${note}</p>`:""}${readOnly?'<div class="ban">Bu sayfayı yalnızca görüntüleyebilirsiniz. Değişiklik için sayfa sahibinden düzenleme izni isteyin.</div>':""}`;
+const head=(t,note,btns)=>`<div class="bar"><h2>${t}</h2>${btns}</div>${note?`<p class="note">${note}</p>`:""}${readOnly?'<div class="ban">Bu planı yalnızca görüntülüyorsunuz. Değişiklikler sayfa sahibi tarafından yapılır ve size anında yansır.</div>':""}`;
 const addBtn=(c,l)=>readOnly||!db?"":`<button class="btn p" data-a="add" data-c="${c}">${l}</button>`;
 
 function vPlan(){
@@ -708,8 +708,8 @@ route();
 (async()=>{
  const timer=setTimeout(()=>{$("#dot").className="dot err";$("#syncTxt").textContent="Veritabanına henüz ulaşılamadı; gösterilen veriler güncel olmayabilir."},10000);
  try{db=await window.claude?.use("db")}catch{db=null}
- try{const u=await window.claude?.use("user");const w=u?.can?await u.can("data.write"):null;if(w===false)readOnly=true}catch{}
- if(!db){clearTimeout(timer);$("#dot").className="dot err";$("#syncTxt").textContent="Ortak veritabanı bu görünümde kullanılamıyor.";render();return}
+ try{const u=await window.claude?.use("user");if(!u)readOnly=true;else{const w=u.can?await u.can("data.write"):null;if(w===false)readOnly=true}}catch{}
+ if(!db){clearTimeout(timer);$("#dot").className="dot err";$("#syncTxt").textContent="Plan verisi görünmüyor. Görmek için claude.ai hesabınızla giriş yapıp sayfayı yenileyin.";render();return}
  const done=snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);$("#dot").className="dot on";$("#syncTxt").textContent=readOnly?"Canlı (yalnızca görüntüleme)":"Canlı: değişiklikler herkese anında yansır"}};
  const fail=err=>{clearTimeout(timer);$("#dot").className="dot err";$("#syncTxt").textContent="Bağlantı kesildi. Sayfayı yeniden açın."};
  for(const c of COLS)db.collection(c).onSnapshot(snap=>{st[c]=new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}]));st.loaded.add(c);done(snap);if($("#ov").hidden)render();else kpis()},fail);
