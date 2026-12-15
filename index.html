@@ -441,7 +441,7 @@ function readForm(c){const o={};for(const f of S[c].f){if(f.t==="chk")o[f.k]=$("
 
 function modal(title,body,btns){$("#mt").textContent=title;$("#mb").innerHTML=body;$("#mf").innerHTML="";for(const [l,cls,fn] of btns){const b=document.createElement("button");b.className="btn "+cls;b.textContent=l;b.onclick=fn;$("#mf").append(b)}$("#ov").hidden=false;setTimeout(()=>$("#mb").querySelector("input,select,textarea")?.focus(),30)}
 const close=()=>{$("#ov").hidden=true;render()};
-$("#ov").addEventListener("click",e=>{if(e.target.id==="ov")close()});
+let ovDown=false;$("#ov").addEventListener("mousedown",e=>{ovDown=e.target.id==="ov"});$("#ov").addEventListener("click",e=>{if(e.target.id==="ov"&&ovDown&&!$("#mb").querySelector("input,select,textarea"))close();ovDown=false});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#ov").hidden)close()});
 
 function openForm(c,id,preset){
