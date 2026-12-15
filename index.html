@@ -719,8 +719,14 @@ function kalipKullanan(k){const ks=new Set(k.kesitler||[]);const m=new Map();for
  for(const it of st.plan.get(k.id)||[]){const e=st.elemanlar.get(it.e);if(e&&m.has(e.projeId))m.get(e.projeId).pl++}
  if(!m.size)return'<span class="mut">eleman yok</span>';
  return [...m].sort((a,b)=>nat(st.projeler.get(a[0])?.kod||"",st.projeler.get(b[0])?.kod||"")).map(([pid,x])=>`<span class="chip" style="border-left:5px solid ${projRenk(pid)}" title="${x.poz} poz, ${x.adet} adet uygun; bu kalıba ${x.pl} döküm planlı">${esc(st.projeler.get(pid)?.kod||"?")} · ${x.poz} poz${x.pl?` · ${x.pl} döküm`:""}</span>`).join(" ")}
+function copSay(){const bag=new Set(arr("kaliplar").flatMap(k=>k.kesitler||[]));const kul=new Set(arr("elemanlar").map(e=>e.kesitId));
+ const kes=arr("kesitler").filter(k=>!bag.has(k.id)&&!kul.has(k.id)).map(k=>k.id);
+ const pk=[...st.plan].filter(([m,items])=>!st.kaliplar.has(m)||items.some(it=>!st.elemanlar.has(it.e))).map(([m])=>m);return {kes,pk}}
+async function copTemizle(){if(!db||readOnly)return;const c=copSay();try{for(const id of c.kes)await db.collection("kesitler").doc(id).delete();
+ for(const m of c.pk){const items=(st.plan.get(m)||[]).filter(it=>st.elemanlar.has(it.e));if(!st.kaliplar.has(m)||!items.length)await db.doc("plankalip/"+m).delete();else await db.doc("plankalip/"+m).set({items})}
+ if(!arr("elemanlar").length&&st.meta)await db.doc("plan/meta").delete();toast(`${c.kes.length} kullanılmayan kesit ve ${c.pk.length} eski plan kaydı temizlendi.`)}catch(e){writeErr(e)}}
 function vKalipKesit(){const bag=new Set(arr("kaliplar").flatMap(k=>k.kesitler||[]));const yet=arr("kesitler").filter(k=>!bag.has(k.id)).map(k=>({k,n:arr("elemanlar").filter(e=>e.kesitId===k.id).length})).filter(x=>x.n);
- return vKaliplar()+(yet.length?`<div class="card" style="margin-top:16px;padding:14px 16px"><b class="warn">Kalıbı olmayan kesitler</b><p class="mut" style="margin:4px 0 8px">Bu kesitlerdeki elemanlar hiçbir kalıba uymadığı için planlanamaz. İlgili kalıbı düzenleyip kesiti ekleyin veya yeni kalıp girin.</p>${yet.map(x=>`<span class="chip">${esc(x.k.tip+" "+x.k.ad)} · ${x.n} poz</span>`).join(" ")}</div>`:"")}
+ const cs=copSay();const cop=!readOnly&&db&&(cs.kes.length||cs.pk.length)?`<div class="card" style="margin-top:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="mut">Hiçbir kalıp veya elemanın kullanmadığı ${cs.kes.length} kesit ve silinmiş elemanlara ait ${cs.pk.length} eski plan kaydı var.</span><button class="btn" data-a="cop">Kullanılmayan kayıtları temizle</button></div>`:"";return vKaliplar()+cop+(yet.length?`<div class="card" style="margin-top:16px;padding:14px 16px"><b class="warn">Kalıbı olmayan kesitler</b><p class="mut" style="margin:4px 0 8px">Bu kesitlerdeki elemanlar hiçbir kalıba uymadığı için planlanamaz. İlgili kalıbı düzenleyip kesiti ekleyin veya yeni kalıp girin.</p>${yet.map(x=>`<span class="chip">${esc(x.k.tip+" "+x.k.ad)} · ${x.n} poz</span>`).join(" ")}</div>`:"")}
 function vKalipKesitEski(){const ban='<div class="ban">';let k=vKesitler();if(readOnly){const i=k.indexOf(ban);if(i>=0){const j=k.indexOf("</div>",i);k=k.slice(0,i)+k.slice(j+6)}}return vKaliplar()+`<div id="kesitbol" style="scroll-margin-top:150px;margin-top:36px;padding-top:20px;border-top:2px solid var(--line,#d9d6cf)">${k}</div>`}
 function route(){let h=location.hash.slice(1);if(h==="kesitler")h="kaliplar";ui.tab=V[h]?h:"plan";render()}
 window.addEventListener("hashchange",route);
@@ -746,6 +752,7 @@ document.addEventListener("click",async e=>{
  else if(a==="selall"){ui.sel=new Set([...document.querySelectorAll(".selc")].map(x=>x.dataset.sel));render()}
  else if(a==="xplan")exportPlan();
  else if(a==="yedek")yedekIndir();
+ else if(a==="cop")modal("Kullanılmayan kayıtlar temizlensin mi?","<p style=\"margin:0\">Hiçbir kalıp veya elemanın kullanmadığı kesitler ve silinmiş elemanlara ait eski plan kayıtları silinir. Projeler, elemanlar ve kalıplar etkilenmez.</p>",[["Vazgeç","",close],["Temizle","p",async()=>{close();await copTemizle()}]]);
  else if(a==="xday")exportDay(ui.gd||today());
  else if(a==="pday")printDay(ui.gd||today());
  else if(a==="gd"){const n=+b.dataset.n;ui.gd=n?D.add(ui.gd||today(),n):today();render()}
