@@ -449,7 +449,8 @@ async function save(c,id,cur){
  if(miss.length){$("#ferr").textContent="Doldurulması gereken alanlar: "+miss.join(", ");return}
  if(c==="elemanlar"){const a=teklifAsim(v.projeId,[{...v,id:id&&st.elemanlar.get(id)?.projeId===v.projeId?id:""}]);if(a.length){$("#ferr").textContent=asimMsg(a)+" Kaydedilemez; teklif metrajını Projeler sekmesinden güncelleyebilirsiniz.";return}}
  const ref=id?db.collection(c).doc(id):db.collection(c).doc();
- try{await ref.set({...v,olusturma:cur.olusturma||Date.now(),guncelleme:Date.now()});close()}catch(e){writeErr(e,"#ferr")}
+ try{await ref.set({...v,olusturma:cur.olusturma||Date.now(),guncelleme:Date.now()});close();
+  if(c==="projeler"&&id&&v.bitis){const x=projPlan(id);if(x.n&&x.ready&&x.ready>v.bitis)toast(`Uyarı: plana göre bu proje ${fdate(x.ready)} tarihinde bitiyor, girdiğiniz hedef bitişten ${D.diff(x.ready,v.bitis)} gün sonra.`)}}catch(e){writeErr(e,"#ferr")}
 }
 function writeErr(e,sel){const den=["invalid_argument","permission_denied","unauthenticated","forbidden"].includes(e?.code);if(den){readOnly=true;render()}const m=den?"Bu sayfada değişiklik yapma yetkiniz yok (yalnızca görüntüleme).":e?.code==="quota_exceeded"?"Veritabanı dolu: "+(e.message||""):"Kaydedilemedi, tekrar deneyin.";if(sel&&$(sel))$(sel).textContent=m;else flash(m)}
 function flash(m){$("#syncTxt").textContent=m}
@@ -621,12 +622,15 @@ function vElemanlar(){
  return head("Eleman listesi","Her satır bir eleman pozudur (aynı poz numarasından birden fazla adet olabilir). Hacim kesit alanı × boydan hesaplanır, ağırlık 2,5 t/m³ kabul edilir. Son sütun, elemanın kesitini ve boyunu dökebilen aktif kalıp sayısını gösterir; planlamada bu kalıplar kullanılacak.",btns)
  +`<div class="card"><table class="stack"><thead><tr><th>Proje</th><th>Poz</th><th>Tip</th><th>Kesit</th><th class="n">Boy (m)</th><th class="n">Adet</th><th class="n">m³</th><th class="n">Ton</th><th class="n">Sıra</th><th>İstenen</th><th>Plan (hazır)</th><th>Kalıp</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="13" class="empty">${arr("elemanlar").length?"Filtreye uyan eleman yok.":"Henüz eleman yok. Excel'den aktarabilir veya tek tek ekleyebilirsiniz."}</td></tr>`}</tbody>${es.length?`<tfoot><tr><td colspan="5"><b>Toplam (${es.length} poz)</b></td><td class="n"><b>${tot.a}</b></td><td class="n"><b>${fmt(tot.m,2)}</b></td><td class="n"><b>${fmt(tot.m*2.5,1)}</b></td><td colspan="4"></td></tr></tfoot>`:""}</table></div>`;
 }
+function bitisDurum(p){const x=projPlan(p.id);if(!x.need)return'<span class="mut">eleman yok</span>';if(!x.n)return'<span class="mut">planlanmadı</span>';
+ const gec=p.bitis&&x.ready&&x.ready>p.bitis?D.diff(x.ready,p.bitis):0;const erken=p.bitis&&x.ready&&x.ready<p.bitis&&x.n>=x.need?D.diff(p.bitis,x.ready):0;
+ return `${esc(fdate(x.ready))}<br>${x.n<x.need?`<span class="warn">${x.need-x.n} adet planlanmadı</span>`:gec?`<span class="warn">hedeften ${gec} gün geç</span>`:p.bitis?`<span class="okc">zamanında${erken?` (${erken} gün erken)`:""}</span>`:'<span class="mut">hedef girilmedi</span>'}`}
 function vProjeler(){
  const ps=arr("projeler").sort((a,b)=>(num(a.oncelik)||3)-(num(b.oncelik)||3)||nat(a.kod,b.kod));
  const rows=ps.map(p=>{const es=arr("elemanlar").filter(e=>e.projeId===p.id);const a=es.reduce((s,e)=>s+(num(e.adet)||0),0);const m=es.reduce((s,e)=>s+(hacimAdet(e)||0)*(num(e.adet)||0),0);
-  return `<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.musteri)}</td><td>${esc(fdate(p.baslangic))}</td><td>${esc(fdate(p.bitis))}</td><td class="n">${esc(p.oncelik||"3")}</td><td class="n">${es.length}</td><td class="n">${a}</td><td class="n">${fmt(m,1)}</td><td>${teklifOzet(p)}</td><td class="act"><button class="btn s" data-a="teklif" data-id="${esc(p.id)}">Teklif metrajı</button> ${actBtns("projeler",p.id)}</td></tr>`}).join("");
+  return `<tr><td><b>${esc(p.kod)}</b></td><td>${esc(p.ad)}</td><td>${esc(p.musteri)}</td><td>${esc(fdate(p.baslangic))}</td><td>${esc(fdate(p.bitis))}</td><td>${bitisDurum(p)}</td><td class="n">${esc(p.oncelik||"3")}</td><td class="n">${es.length}</td><td class="n">${a}</td><td class="n">${fmt(m,1)}</td><td>${teklifOzet(p)}</td><td class="act"><button class="btn s" data-a="teklif" data-id="${esc(p.id)}">Teklif metrajı</button> ${actBtns("projeler",p.id)}</td></tr>`}).join("");
  return head("Projeler","Üretim başlangıç ve bitiş tarihleri hedef tarihlerdir. Planlama motoru (adım 2) gerçekleşebilecek tarihleri kalıp kapasitesine göre hesaplayıp bunlarla karşılaştıracak. Öncelik 1 en önce üretilir. “Teklif metrajı” ile teklifteki miktarları tip bazında girerseniz, eleman listesi bunları aşamaz.",addBtn("projeler","+ Proje"))
- +`<div class="card"><table class="stack"><thead><tr><th>Kod</th><th>Proje</th><th>Müşteri</th><th>Başlangıç</th><th>Bitiş</th><th class="n">Öncelik</th><th class="n">Poz</th><th class="n">Adet</th><th class="n">m³</th><th>Liste / teklif</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="11" class="empty">Henüz proje yok.</td></tr>'}</tbody></table></div>`;
+ +`<div class="card"><table class="stack"><thead><tr><th>Kod</th><th>Proje</th><th>Müşteri</th><th>Hedef başlangıç</th><th>Hedef bitiş</th><th>Planlanan bitiş</th><th class="n">Öncelik</th><th class="n">Poz</th><th class="n">Adet</th><th class="n">m³</th><th>Liste / teklif</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="12" class="empty">Henüz proje yok.</td></tr>'}</tbody></table></div>`;
 }
 function vKesitler(){
  const ks=arr("kesitler");const rows=TIPLER.map(t=>{const g=ks.filter(k=>k.tip===t).sort((a,b)=>nat(a.ad,b.ad));
