@@ -147,7 +147,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;padding:10px 0;mi
 </div></header>
 <div class="navw"><div class="tw"><nav class="tabs" id="tabs" aria-label="Sekmeler">
   <div class="tg"><span class="tgl">Planlama</span><a href="#plan">Üretim planı</a><a href="#gunluk">Günlük döküm</a><a href="#gantt">Gantt</a><a href="#doluluk">Doluluk</a></div>
-  <div class="tg"><span class="tgl">Tanımlar</span><a href="#projeler">Projeler</a><a href="#elemanlar">Eleman listesi</a><a href="#kaliplar">Kalıplar</a><a href="#kesitler">Tipler ve kesitler</a><a href="#aksesuar">Aksesuarlar</a><a href="#takvim">Takvim ve vardiya</a></div>
+  <div class="tg"><span class="tgl">Tanımlar</span><a href="#projeler">Projeler</a><a href="#elemanlar">Eleman listesi</a><a href="#kaliplar">Kalıplar ve kesitler</a><a href="#aksesuar">Aksesuarlar</a><a href="#takvim">Takvim ve vardiya</a></div>
 </nav></div></div>
 <main id="main"><div class="empty">Yükleniyor…</div></main>
 <div class="ov" id="ov" hidden><div class="md" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt"></h3><div class="mb" id="mb"></div><div class="mf" id="mf"></div></div></div>
@@ -424,7 +424,7 @@ function fieldHTML(f,v){
  if(f.t==="aks"){const cur=new Map((v[f.k]||[]).map(x=>[x.id,x.m]));const as=arr("aksesuarlar").sort((a,b)=>nat(a.ad,b.ad));
   return `<div class="f"><label>${esc(f.l)}</label><div class="multi">${as.map(a=>`<label class="ck akr"><input type="checkbox" name="${id}" value="${esc(a.id)}" ${cur.has(a.id)?"checked":""}>${esc(a.ad)} <input class="akm" data-ak="${esc(a.id)}" inputmode="decimal" value="${esc(cur.get(a.id)??1)}" aria-label="${esc(a.ad)} miktarı"> <span class="mut">${esc(a.birim||"")}</span></label>`).join("")||'<span class="mut">Önce “Aksesuarlar” sekmesinden aksesuar ekleyin.</span>'}</div></div>`}
  if(f.t==="multi"){const sel=new Set(v[f.k]||[]);const g=TIPLER.map(t=>{const ks=arr("kesitler").filter(k=>k.tip===t).sort((a,b)=>nat(a.ad,b.ad));return ks.length?`<h4>${esc(t)}</h4>`+ks.map(k=>`<label class="ck"><input type="checkbox" name="${id}" value="${esc(k.id)}" ${sel.has(k.id)?"checked":""}>${esc(k.ad)}</label>`).join(""):""}).join("");
-  return `<div class="f"><label>${esc(f.l)}</label><div class="multi">${g||'<span class="mut">Önce "Tipler ve kesitler" sekmesinden kesit ekleyin.</span>'}</div></div>`}
+  return `<div class="f"><label>${esc(f.l)}</label><div class="multi">${g||'<span class="mut">Önce "Kalıplar ve kesitler" sekmesinin alt bölümünden kesit ekleyin.</span>'}</div></div>`}
  if(f.t==="foy")return `<div class="f"><label for="${id}">${esc(f.l)}</label><input id="${id}" value="${esc(val)}" placeholder="PDF / resim yükleyin veya https:// bağlantısı yapıştırın"><div class="foyr"><label class="btn s">Dosya seç<input type="file" id="f_foyf" accept=".pdf,application/pdf,image/*" hidden></label> <span id="foymsg" class="mut"></span>${val?` ${foyLink({foy:val},"Mevcut föyü aç")}`:""}</div><small>Tarayıcı DWG gösteremediği için föyü PDF olarak yükleyin (AutoCAD: Yazdır / PDF'e aktar). DWG'yi Drive veya OneDrive'da tutuyorsanız paylaşım bağlantısını da yapıştırabilirsiniz.</small></div>`;
  let inp;
  if(f.t==="sel")inp=`<select id="${id}"><option value="">Seçin</option>${f.o(v).map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(val)?"selected":""}>${esc(b)}</option>`).join("")}</select>`;
@@ -696,7 +696,7 @@ function kpis(){
  const es=arr("elemanlar");const m=es.reduce((s,e)=>s+(hacimAdet(e)||0)*(num(e.adet)||0),0);const noK=es.filter(e=>!uygunKalip(e).length).length;
  $("#kpis").innerHTML=[[arr("projeler").length,"proje"],[es.length,"eleman pozu"],[es.reduce((s,e)=>s+(num(e.adet)||0),0),"toplam adet"],[fmt(m,1),"toplam m³"],[arr("kaliplar").filter(k=>k.aktif!==false).length,"aktif kalıp"],[noK,"kalıpsız poz",noK>0],[[...PI.values()].filter(x=>x.late).length,"geciken poz",[...PI.values()].some(x=>x.late)]].map(([v,l,w])=>`<div class="kpi${w?" w":""}"><b>${v}</b><span>${l}</span></div>`).join("");
 }
-const V={plan:vPlan,gunluk:vGunluk,gantt:vGantt,doluluk:vDoluluk,elemanlar:vElemanlar,projeler:vProjeler,kesitler:vKesitler,kaliplar:vKaliplar,aksesuar:vAksesuar,takvim:vTakvim};
+const V={plan:vPlan,gunluk:vGunluk,gantt:vGantt,doluluk:vDoluluk,elemanlar:vElemanlar,projeler:vProjeler,kaliplar:vKalipKesit,aksesuar:vAksesuar,takvim:vTakvim};
 function render(){
  indexPlan();kpis();
  for(const a of document.querySelectorAll("#tabs a"))a.classList.toggle("on",a.getAttribute("href")==="#"+ui.tab);
@@ -705,7 +705,8 @@ function render(){
  $("#main").innerHTML=(db||st.loaded.size?"":'<div class="ban">Ortak veritabanına bağlanılamadı. Sayfayı claude.ai üzerinde oturum açarak açın; veriler yalnızca orada kaydedilir.</div>')+V[ui.tab]();
  if(focusQ){const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}
 }
-function route(){const h=location.hash.slice(1);ui.tab=V[h]?h:"plan";render()}
+function vKalipKesit(){const ban='<div class="ban">';let k=vKesitler();if(readOnly){const i=k.indexOf(ban);if(i>=0){const j=k.indexOf("</div>",i);k=k.slice(0,i)+k.slice(j+6)}}return vKaliplar()+`<div id="kesitbol" style="scroll-margin-top:150px;margin-top:36px;padding-top:20px;border-top:2px solid var(--line,#d9d6cf)">${k}</div>`}
+function route(){let h=location.hash.slice(1);if(h==="kesitler"){h="kaliplar";setTimeout(()=>$("#kesitbol")?.scrollIntoView(),50)}ui.tab=V[h]?h:"plan";render()}
 window.addEventListener("hashchange",route);
 
 document.addEventListener("click",async e=>{
