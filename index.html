@@ -652,8 +652,29 @@ function vTakvim(){
  <div class="f"><label for="s_t">Tatil ve çalışılmayan günler</label><textarea id="s_t" style="min-height:110px" placeholder="01.01.2027 Yılbaşı" ${dis}>${esc(a.tatiller)}</textarea><small>Her satıra bir tarih (gg.aa.yyyy), yanına isteğe bağlı açıklama.</small></div>
  <div><span class="mut">Haftalık teorik döküm kapasitesi</span><div class="cap">${kap} döküm</div><span class="mut">${aktif} aktif kalıp × ${a.gunler.length} gün × ${a.vardiya} vardiya × ${a.dokumVardiya} döküm</span></div>
  ${dis?"":'<div><button class="btn p" data-a="saveSet">Ayarları kaydet</button> <span id="serr" class="err"></span></div>'}
+ </div></div>
+ <h3 style="font-size:22px;margin:22px 0 8px">Yedekleme</h3>
+ <div class="card"><div class="sett">
+ <p style="margin:0">Tüm veriyi (projeler, elemanlar, kalıplar, kesitler, tadilatlar, aksesuarlar, plan ve ayarlar) tek bir yedek dosyasına indirir. Haftada bir ve büyük değişikliklerden önce yedek almanız önerilir.</p>
+ <div><button class="btn p" data-a="yedek">Yedek indir</button> <span id="ymsg" class="mut"></span></div>
+ ${dis?"":`<div class="f"><label for="yf">Yedekten geri yükle</label><input type="file" id="yf" accept=".json,application/json"><small>Seçilen yedekteki veri, şu anki verinin yerine geçer. Önce mevcut durumun yedeğini alın.</small></div>`}
  </div></div>`;
 }
+function yedekObj(){const data={};for(const c of COLS){data[c]={};for(const [id,v] of st[c]){const {id:_i,...d}=v;data[c][id]=d}}
+ const plan={};for(const [m,items] of st.plan)plan[m]={items};return {uygulama:"precast-uretim-planlama",surum:1,tarih:new Date().toISOString(),data,plankalip:plan,meta:st.meta,ayar:st.ayar}}
+async function yedekIndir(){const d=await getDl();if(!d){$("#ymsg").textContent="Bu görünümde dosya indirilemiyor. Sayfayı claude.ai üzerinde açın.";return}
+ try{const o=yedekObj();const n=Object.values(o.data).reduce((s,x)=>s+Object.keys(x).length,0);await d.save({filename:`precast-yedek-${today()}.json`,data:new TextEncoder().encode(JSON.stringify(o))});$("#ymsg").textContent=`İndirildi (${n} kayıt, ${Object.keys(o.plankalip).length} kalıp planı).`}
+ catch(e){$("#ymsg").textContent=e?.code==="declined"?"İndirme iptal edildi.":"Yedek oluşturulamadı."}}
+async function yedekYukle(file){if(!db||readOnly)return;let o;try{o=JSON.parse(await file.text())}catch{$("#ymsg").textContent="Dosya okunamadı.";return}
+ if(o?.uygulama!=="precast-uretim-planlama"||!o.data){$("#ymsg").textContent="Bu dosya bu programın yedeği değil.";return}
+ const n=COLS.reduce((s,c)=>s+Object.keys(o.data[c]||{}).length,0);
+ modal("Yedekten geri yüklensin mi?",`<p style="margin:0"><b>${esc(new Date(o.tarih).toLocaleString("tr-TR"))}</b> tarihli yedek (${n} kayıt, ${Object.keys(o.plankalip||{}).length} kalıp planı) yüklenecek. Şu anki veri bu yedekle değiştirilir; yedekte olmayan kayıtlar silinir. Bu işlem herkesin ekranına yansır.</p><div class="err" id="ferr"></div>`,[["Vazgeç","",close],["Geri yükle","p",async()=>{
+  try{let w=0;const tot=n+Object.keys(o.plankalip||{}).length;const pr=()=>{const f=$("#ferr");if(f){f.className="mut";f.textContent=`Yükleniyor: ${w} / ${tot}`}};
+   for(const c of COLS){const src=o.data[c]||{};for(const [id,d] of Object.entries(src)){await db.collection(c).doc(id).set(d);w++;if(w%20===0)pr()}for(const id of [...st[c].keys()])if(!(id in src))await db.collection(c).doc(id).delete()}
+   const pk=o.plankalip||{};for(const [m,v] of Object.entries(pk)){await db.doc("plankalip/"+m).set({items:v.items||[]});w++;if(w%20===0)pr()}for(const m of [...st.plan.keys()])if(!(m in pk))await db.doc("plankalip/"+m).delete();
+   if(o.meta)await db.doc("plan/meta").set(o.meta);else if(st.meta)await db.doc("plan/meta").delete();
+   if(o.ayar)await db.doc("ayarlar/genel").set(o.ayar);
+   close();toast("Yedek geri yüklendi.")}catch(e){writeErr(e,"#ferr")}}]]);}
 function kpis(){
  const es=arr("elemanlar");const m=es.reduce((s,e)=>s+(hacimAdet(e)||0)*(num(e.adet)||0),0);const noK=es.filter(e=>!uygunKalip(e).length).length;
  $("#kpis").innerHTML=[[arr("projeler").length,"proje"],[es.length,"eleman pozu"],[es.reduce((s,e)=>s+(num(e.adet)||0),0),"toplam adet"],[fmt(m,1),"toplam m³"],[arr("kaliplar").filter(k=>k.aktif!==false).length,"aktif kalıp"],[noK,"kalıpsız poz",noK>0],[[...PI.values()].filter(x=>x.late).length,"geciken poz",[...PI.values()].some(x=>x.late)]].map(([v,l,w])=>`<div class="kpi${w?" w":""}"><b>${v}</b><span>${l}</span></div>`).join("");
@@ -690,6 +711,7 @@ document.addEventListener("click",async e=>{
  else if(a==="ersel")erteleMany([...(ui.sel||[])].map(x=>{const i=x.indexOf("|");return [x.slice(0,i),x.slice(i+1)]}));
  else if(a==="selall"){ui.sel=new Set([...document.querySelectorAll(".selc")].map(x=>x.dataset.sel));render()}
  else if(a==="xplan")exportPlan();
+ else if(a==="yedek")yedekIndir();
  else if(a==="xday")exportDay(ui.gd||today());
  else if(a==="pday")printDay(ui.gd||today());
  else if(a==="gd"){const n=+b.dataset.n;ui.gd=n?D.add(ui.gd||today(),n):today();render()}
@@ -702,7 +724,7 @@ document.addEventListener("click",async e=>{
   b.disabled=true;try{await db.doc("ayarlar/genel").set(v);$("#serr").textContent="";$("#serr").className="okc";$("#serr").textContent="Kaydedildi."}catch(err){writeErr(err,"#serr")}b.disabled=false}
 });
 document.addEventListener("input",e=>{if(e.target.id==="q"){ui.q=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="fp"){ui.fp=e.target.value;render()}if(e.target.id==="ft"){ui.ft=e.target.value;render()}if(e.target.id==="pstart")ui.pstart=e.target.value;if(e.target.id==="gd"&&e.target.value){ui.gd=e.target.value;render()}if(e.target.id==="ddi"&&e.target.value){ui.dd=e.target.value;render()}if(e.target.id==="ergun")ui.ergun=e.target.value;if(e.target.dataset?.sel){ui.sel=ui.sel||new Set();e.target.checked?ui.sel.add(e.target.dataset.sel):ui.sel.delete(e.target.dataset.sel);render()}if(e.target.dataset?.dk)toggleDk(e.target.dataset.m,e.target.dataset.i,e.target.checked);});
+document.addEventListener("change",e=>{if(e.target.id==="fp"){ui.fp=e.target.value;render()}if(e.target.id==="ft"){ui.ft=e.target.value;render()}if(e.target.id==="pstart")ui.pstart=e.target.value;if(e.target.id==="yf"&&e.target.files[0]){yedekYukle(e.target.files[0]);e.target.value=""}if(e.target.id==="gd"&&e.target.value){ui.gd=e.target.value;render()}if(e.target.id==="ddi"&&e.target.value){ui.dd=e.target.value;render()}if(e.target.id==="ergun")ui.ergun=e.target.value;if(e.target.dataset?.sel){ui.sel=ui.sel||new Set();e.target.checked?ui.sel.add(e.target.dataset.sel):ui.sel.delete(e.target.dataset.sel);render()}if(e.target.dataset?.dk)toggleDk(e.target.dataset.m,e.target.dataset.i,e.target.checked);});
 
 route();
 (async()=>{
