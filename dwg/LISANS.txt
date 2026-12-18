@@ -1,0 +1,2 @@
+DWG okuyucu: libredwg-web 0.9.14 (https://github.com/mlightcad/libredwg-web), GNU LibreDWG tabanlı.
+Lisans: GPL-3.0. Kaynak kod: https://github.com/mlightcad/libredwg-web ve https://www.gnu.org/software/libredwg/
