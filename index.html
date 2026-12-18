@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Precast üretim planlama</title>
-<meta name="claude:search" content="Prefabrik beton (precast) tesisi için üretim planlama uygulamasının ana veri ekranları. Eleman tipleri ve kesitleri, kalıplar, projeler, eleman listesi ve çalışma takvimi tanımlanır; Excel'den eleman listesi aktarılır. Beton grisi zemin, turuncu vurgu, sekmeli tablolar ve düzenleme pencereleri. Prekast üretim yönetimi, kalıp planlama.">
+<meta name="claude:search" content="Prefabrik beton (precast) tesisi için üretim planlama uygulamasının ana veri ekranları. Eleman tipleri ve kesitleri, kalıplar, projeler, eleman listesi ve çalışma takvimi tanımlanır; Eleman listesi Excel'den veya DWG imalat föylerinin antedinden okunarak aktarılır. Beton grisi zemin, turuncu vurgu, sekmeli tablolar ve düzenleme pencereleri. Prekast üretim yönetimi, kalıp planlama.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,7 @@ main{max-width:calc(1240px + 2*max(4vw,16px));margin:0 auto;padding:20px max(4vw
 .bar h2{font-size:28px;margin-right:auto}
 .note{color:var(--mut);font-size:14px;margin:-6px 0 14px;max-width:75ch}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:9px 10px;min-height:44px}
+.dwgk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px;border:1px dashed var(--ln);border-radius:8px;padding:10px 12px}.dwgk small,.dwgk #dwgmsg{grid-column:1/-1}@media(max-width:600px){.dwgk{grid-template-columns:minmax(0,1fr)}}
 textarea{width:100%;min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
 input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,.tabs a:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
 .btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ln);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -482,13 +483,35 @@ function openImport(){
  if(!db||readOnly)return;
  const ps=arr("projeler").sort((a,b)=>nat(a.kod,b.kod));
  if(!ps.length){modal("Önce proje ekleyin","<p>Elemanlar bir projeye bağlanır. Projeler sekmesinden bir proje ekleyip tekrar deneyin.</p>",[["Tamam","p",close]]);return}
- modal("Excel'den eleman aktar",`<div class="f"><label for="ip">Proje *</label><select id="ip">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.kod+" "+p.ad)}</option>`).join("")}</select></div>
+ modal("Eleman listesi aktar (Excel veya DWG föy)",`<div class="f"><label for="ip">Proje *</label><select id="ip">${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.kod+" "+p.ad)}</option>`).join("")}</select></div>
  <p class="mut" style="margin:0">Sütun sırası: <b>Poz · Tip · Kesit · Boy (m) · Adet · Hacim m³/adet · İstenen tarih · Üretim sırası · Aksesuarlar</b>. Son dördü boş olabilir. Aksesuarlar “Cephe kanalı:4; Tij:8” biçiminde yazılır, listede olmayan aksesuar otomatik eklenir. Başlık satırı varsa atlanır. Excel'den satırları kopyalayıp yapıştırın ya da dosya seçin. Projede aynı poz zaten varsa yeni kayıt açılmaz, mevcut poz güncellenir. <button class="lnk" data-a="sablon">Boş Excel şablonunu indir</button></p>
  <textarea id="it" placeholder="K-01&#9;Kolon&#9;50x50&#9;8,4&#9;6&#9;&#9;15.01.2027"></textarea>
  <div class="f"><label for="if">veya dosya (.xlsx, .xls, .csv)</label><input type="file" id="if" accept=".xlsx,.xls,.csv"></div>
+ <div class="dwgk"><div class="f"><label for="idwg">veya imalat föyleri (.dwg)</label><input type="file" id="idwg" multiple accept=".dwg"></div><div class="f"><label for="iblok">Föylerin bloğu</label><select id="iblok"></select></div><small>Birden fazla föy seçebilirsiniz. Her föyün antedinden eleman adı, boyutları, benzer adet ve beton miktarı okunur ve yukarıdaki kutuya yazılır. Kutuda düzeltip Önizle'ye basabilirsiniz. Föyler bir yere yüklenmez, sadece okunur.</small><div id="dwgmsg" class="mut"></div></div>
  <div id="iprev"></div><div class="err" id="ferr"></div>`,[["Vazgeç","",close],["Önizle","",()=>preview(textRows($("#it").value))],["İçe aktar","p",runImport]]);
- $("#ip").onchange=()=>{if(imp.raw)preview(imp.raw)};$("#if").onchange=async e=>{const file=e.target.files[0];if(!file)return;$("#iprev").textContent="Dosya okunuyor…";try{await loadXLSX();const wb=XLSX.read(await file.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];preview(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""}))}catch(err){$("#iprev").textContent="";$("#ferr").textContent="Dosya okunamadı. Satırları kopyalayıp yapıştırmayı deneyin."}};
+ const blokSec=()=>{const bl=blokListe($("#ip").value);$("#iblok").innerHTML=`<option value="">${bl.length?"Blok seçilmedi":"Projede blok yok"}</option>`+bl.map(b=>`<option>${esc(b.ad)}</option>`).join("");$("#iblok").disabled=!bl.length};blokSec();
+ $("#ip").onchange=()=>{blokSec();if(imp.raw)preview(imp.raw)};$("#idwg").onchange=e=>dwgOku([...e.target.files]);$("#if").onchange=async e=>{const file=e.target.files[0];if(!file)return;$("#iprev").textContent="Dosya okunuyor…";try{await loadXLSX();const wb=XLSX.read(await file.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];preview(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""}))}catch(err){$("#iprev").textContent="";$("#ferr").textContent="Dosya okunamadı. Satırları kopyalayıp yapıştırmayı deneyin."}};
 }
+/* DWG föylerinden okuma: dwg/foy-worker.js (LibreDWG WebAssembly) arka planda çalışır */
+let dwgW=null;
+function dwgOku(files){
+ if(!files.length)return;const m=$("#dwgmsg");const inp=$("#idwg");inp.disabled=true;$("#ferr").textContent="";
+ const sonra=t=>{inp.disabled=false;inp.value="";if(m)m.innerHTML=t};
+ Promise.all(files.map(async f=>({ad:f.name.replace(/\.dwg$/i,""),buf:await f.arrayBuffer()}))).then(fs=>{
+  try{dwgW??=new Worker("dwg/foy-worker.js",{type:"module"})}catch(e){sonra("");$("#ferr").textContent="Bu tarayıcı DWG okuyucuyu çalıştıramadı.";return}
+  dwgW.onerror=()=>{dwgW=null;sonra("");$("#ferr").textContent="DWG okuyucu yüklenemedi. Sayfayı yenileyip tekrar deneyin."};
+  dwgW.onmessage=ev=>{const d=ev.data;
+   if(d.tip==="durum"){m.textContent=d.m==="yukle"?"DWG okuyucu yükleniyor (yaklaşık 8 MB, yalnızca ilk seferde)…":`Föy okunuyor ${d.i} / ${d.n}: ${d.ad}`;return}
+   if(d.tip==="hata"){dwgW=null;sonra("");$("#ferr").textContent="Föyler okunamadı: "+d.m;return}
+   const blok=$("#iblok").value;const rs=d.rows.sort((a,b)=>nat(a.poz,b.poz));
+   const f=v=>v==null?"":String(v).replace(".",",");
+   const lines=rs.map(r=>[r.poz,r.tip,r.kesit,f(r.boy),r.adet??1,f(r.hacim),"","","",blok].join("\t"));
+   const ta=$("#it");const eski=ta.value.trim();ta.value=(eski?eski+"\n":"")+lines.join("\n");
+   const eks=(k,l)=>{const x=rs.filter(r=>!r[k]).map(r=>r.poz);return x.length?`<br>${l} (${x.length}): ${esc(x.slice(0,12).join(", "))}${x.length>12?"…":""}`:""};
+   sonra(`<b>${files.length}</b> föyden <b>${rs.length}</b> poz okundu ve kutuya yazıldı.`+eks("kesit","Kesiti okunamayan")+eks("boy","Boyu antette yazmayan")+eks("adet","Adedi okunamayan, 1 yazıldı")+(d.bos.length?`<br>Antet bulunamayan föy: ${esc(d.bos.join(", "))}`:"")+(d.hatali.length?`<br>Açılamayan dosya: ${esc(d.hatali.join(", "))}`:"")+(rs.length?"<br>Eksikleri kutuda tamamlayıp Önizle, sonra İçe aktar'a basın.":""));
+   if(rs.length)preview(textRows(ta.value))};
+  dwgW.postMessage({files:fs},fs.map(x=>x.buf));
+ }).catch(()=>{sonra("");$("#ferr").textContent="Dosyalar okunamadı."})}
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.append(s)})}
 function textRows(t){return t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes("\t")?l.split("\t"):l.split(";"))}
 function preview(rows){
@@ -631,7 +654,7 @@ function vElemanlar(){
  es.sort((a,b)=>(a.istenen||"9").localeCompare(b.istenen||"9")||nat(a.poz,b.poz));
  const tot=es.reduce((s,e)=>{const h=hacimAdet(e);s.a+=num(e.adet)||0;s.m+=h?(h*(num(e.adet)||0)):0;return s},{a:0,m:0});
  const filt=`<select id="fp" aria-label="Proje filtresi"><option value="">Tüm projeler</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===ui.fp?"selected":""}>${esc(p.kod)}</option>`).join("")}</select><select id="ft" aria-label="Tip filtresi"><option value="">Tüm tipler</option>${TIPLER.map(t=>`<option ${t===ui.ft?"selected":""}>${t}</option>`).join("")}</select><input id="q" placeholder="Poz veya kesit ara" value="${esc(ui.q)}" aria-label="Ara">`;
- const btns=`${filt}${readOnly||!db?"":'<button class="btn" data-a="import">Excel\'den aktar</button> <label class="btn" title="Önce üstten projeyi seçin. Birden fazla PDF seçebilirsiniz; dosya adı poz numarası olmalı (ör. AK1.pdf).">Föyleri yükle<input type="file" id="foyt" multiple accept=".pdf,application/pdf,image/*,.dwg" hidden></label>'}${addBtn("elemanlar","+ Eleman")}`;
+ const btns=`${filt}${readOnly||!db?"":'<button class="btn" data-a="import">Excel / föyden aktar</button> <label class="btn" title="Önce üstten projeyi seçin. Birden fazla PDF seçebilirsiniz; dosya adı poz numarası olmalı (ör. AK1.pdf).">Föyleri yükle<input type="file" id="foyt" multiple accept=".pdf,application/pdf,image/*,.dwg" hidden></label>'}${addBtn("elemanlar","+ Eleman")}`;
  const rows=es.map(e=>{const p=st.projeler.get(e.projeId);const h=hacimAdet(e);const u=uygunKalip(e);const ad=num(e.adet)||0;
   const am=aksMetin(e);const ah=aksHazir(e);return `<tr><td>${esc(p?.kod||"?")}</td><td>${e.blok?`<span class="mut">${esc(e.blok)}</span><br>`:""}<b>${esc(e.poz)}</b> ${foyLink(e)}${am?`<br><small class="${ah?"warn":"mut"}" title="${ah?"Aksesuar bekleniyor: "+esc(fdate(ah)):"Aksesuarlar"}">${esc(am)}${ah?" · "+esc(fdate(ah)):""}</small>`:""}</td><td>${esc(e.tip)}</td><td>${esc(st.kesitler.get(e.kesitId)?.ad||"")}${e.kesitId?"":'<span class="warn">kesit yok</span>'}</td><td class="n">${fmt(num(e.boy),2)}</td><td class="n">${ad}</td><td class="n">${h?fmt(h*ad,2):'<span class="mut">?</span>'}</td><td class="n">${h?fmt(h*ad*2.5,1):""}</td><td class="n">${e.sira!=null&&e.sira!==""?esc(e.sira):""}</td><td>${esc(fdate(e.istenen))}</td><td>${(x=>!x?'<span class="mut">yok</span>':`<span class="${x.late?"warn":""}">${esc(fdate(x.ready))}</span>`)(PI.get(e.id))}</td><td>${u.length?`<span class="okc">${u.length} kalıp</span>`:'<span class="warn">uygun kalıp yok</span>'}</td><td class="act">${actBtns("elemanlar",e.id)}</td></tr>`}).join("");
  return head("Eleman listesi","Her satır bir eleman pozudur (aynı poz numarasından birden fazla adet olabilir). Hacim kesit alanı × boydan hesaplanır, ağırlık 2,5 t/m³ kabul edilir. Son sütun, elemanın kesitini ve boyunu dökebilen aktif kalıp sayısını gösterir; planlamada bu kalıplar kullanılacak.",btns)
